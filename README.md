@@ -149,21 +149,21 @@ Claude Code 専用の方式です。リポジトリ自体がプラグインの�
 
 ```bash
 claude plugin marketplace add baserproject/baser-skills
-claude plugin install baser-skills@baser-skills
+claude plugin install basercms-dev@baser-skills
 ```
 
-Claude Code の対話画面では `/plugin marketplace add baserproject/baser-skills` → `/plugin install baser-skills@baser-skills` でも導入できます。
+Claude Code の対話画面では `/plugin marketplace add baserproject/baser-skills` → `/plugin install basercms-dev@baser-skills` でも導入できます。
 
 **アップデート**:
 
 ```bash
 claude plugin marketplace update baser-skills
-claude plugin update baser-skills@baser-skills
+claude plugin update basercms-dev@baser-skills
 ```
 
 - バージョンは main のコミットに追従します（`plugin.json` に version を書いていないため、コミットごとに更新扱い）。
 - 実体は `~/.claude/plugins/` 配下のキャッシュに置かれ、案件リポジトリには入りません。チームで揃えるには、案件の `.claude/settings.json` に `extraKnownMarketplaces` と `enabledPlugins` を書きます。
-- スキル名は `baser-skills:php-migration` のように名前空間付きになります。
+- スキル名は `basercms-dev:php-migration` のように名前空間付きになります。
 
 **注意事項**
 - ⚠️ **他の方式と併用しないでください**。skills.sh などで `.claude/skills/` にも入っていると、同じスキルが2つ見えます。

@@ -8,7 +8,7 @@
   },
   "plugins": [
     {
-      "name": "baser-skills",
+      "name": "basercms-dev",
       "source": "./",
       "description": "baserCMS / CakePHP / PHP の開発・移行で使う Agent Skills 一式"
     }

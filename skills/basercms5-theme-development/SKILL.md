@@ -203,3 +203,7 @@ $posts = $blogPostsTable->find()
 ```
 
 同種の取得ロジックが複数テンプレートに散在する場合は、テーマの `src/View/Helper/<ThemeName>Helper.php` に集約する。
+
+---
+
+**PR・納品の前に**: **basercms-security-check** で弱点（エスケープ漏れ・公開範囲など）を点検し、画面の動きが変わる変更は **basercms-playwright-check** で操作を通して確かめる。

@@ -12,13 +12,15 @@ baserCMS / CakePHP / PHP の開発・移行で使う **Agent Skills** を共有�
 | [`basercms5-plugin-development`](skills/basercms5-plugin-development/SKILL.md) | baserCMS 5系（CakePHP 5）プラグインの新規開発・改修の正本パターン集（bake／管理画面／Table・Entity／initialize 等） |
 | [`basercms5-theme-development`](skills/basercms5-theme-development/SKILL.md) | baserCMS 5系（CakePHP 5）テーマの新規開発・改修の正本パターン集（テーマプラグイン構造／layout・element／固定ページテンプレート 等） |
 | [`basercms5-custom-content-development`](skills/basercms5-custom-content-development/SKILL.md) | baserCMS 5系の標準プラグイン bc-custom-content（カスタムコンテンツ）でコンテンツ種別を新規構築・改修する際の正本パターン集（Service API／フィールド命名制約／display_front・custom_entries.name の罠／フィールドタイプ別エスケープ挙動 等） |
-| [`basercms5-claude-workflow-setup`](skills/basercms5-claude-workflow-setup/SKILL.md) | baserCMS5 の開発・移行を Claude Code で始める際の推奨ワークフロー環境セットアップを提案（brainstorming／permissions-audit／Auto mode／spec・plan をコメントできるドキュメントでレビュー等。提案ベース・opt-in） |
+| [`basercms5-claude-workflow-setup`](skills/basercms5-claude-workflow-setup/SKILL.md) | baserCMS5 の開発・移行を Claude Code で始める際の推奨ワークフロー環境セットアップを提案（brainstorming／permissions-audit／Auto mode／spec・plan をコメントできるドキュメントでレビュー／PR 前の確認等。提案ベース・opt-in） |
 | [`basercms4-to-5-upgrade`](skills/basercms4-to-5-upgrade/SKILL.md) | baserCMS 4 → 5（CakePHP 2 → 5）サイト全体のアップグレード／移行手順とルール集 |
 | [`basercms-plugin-4-to-5-upgrade`](skills/basercms-plugin-4-to-5-upgrade/SKILL.md) | プラグイン内部コードの 4 → 5 書き換えパターン集（Controller/Table/Entity/View/Helper/フォーム/Vue・JS） |
 | [`basercms-theme-4-to-5-upgrade`](skills/basercms-theme-4-to-5-upgrade/SKILL.md) | baserCMS 4 のテーマ（layout・element・Blog/Pages/Mail テンプレート等）を 5 のテーマプラグインへ移行するパターン集 |
 | [`basercms-plugin-5x-update`](skills/basercms-plugin-5x-update/SKILL.md) | baserCMS プラグインを 5.2系 → 5.3系 へ移行する際の固有の破壊的変更・非推奨・テスト基盤対応レシピ集 |
 | [`basercms-core-plugin-convert`](skills/basercms-core-plugin-convert/SKILL.md) | 通常プラグイン（単体配布）を monorepo の「コアプラグイン」へ昇格させる手順（命名規約変更・テスト基盤統合・各種登録・split 確認まで） |
 | [`basercms-unittest`](skills/basercms-unittest/SKILL.md) | baserCMS（CakePHP5 / PHPUnit）のユニットテストをローカル Docker で実行・調査する手順 |
+| [`basercms-security-check`](skills/basercms-security-check/SKILL.md) | 開発・改修した自分の変更に弱点がないかを、PR 前に観点ごとに点検する手順（権限・公開範囲・出力・入力・一括代入・更新の保護・秘密情報） |
+| [`basercms-playwright-check`](skills/basercms-playwright-check/SKILL.md) | 画面の動きが変わる開発を、使い捨ての Playwright シナリオで通して確かめる手順とコード例 |
 | [`basercms-security-advisory`](skills/basercms-security-advisory/SKILL.md) | セキュリティアドバイザリ（GHSA/triage）対応を一覧取得→検証→修正→フォーク/ブランチ/PR作成→ローカル検証まで一気通貫で扱う手順とスクリプト集 |
 | [`basercms-release-note`](skills/basercms-release-note/SKILL.md) | baserCMS の `plugins/baser-core/VERSION.txt` にリリース分の変更履歴（NEW/CHG/BUG）をコミットログから生成して追記する手順 |
 | [`basercms-release`](skills/basercms-release/SKILL.md) | baserCMS 本体のパッチリリースをリリース担当者と進める手順（下位→上位系列の順序／系列間マージ／アップデートテスト／タグ付け／配布パッケージ／公開物を出す順番／告知／後片付け） |
@@ -208,11 +210,12 @@ gh skill publish --tag 1.0.0
 
 ## 実行する処理と外部通信
 
-収録スキルの大半は手順とルールを記述した文書で、それ自体は何も実行しません。スクリプトを含むのは `basercms-security-advisory` だけで、Claude がユーザーの指示に沿って実行します。
+収録スキルの大半は手順とルールを記述した文書で、それ自体は何も実行しません。実行するコマンドやコード例を含むのは主に `basercms-security-advisory` と `basercms-playwright-check` で、Claude がユーザーの指示に沿って実行します。
 
 - **GitHub への通信**: 利用者の `gh` CLI の認証を使い、対象リポジトリのセキュリティアドバイザリの取得、一時フォークの作成、ブランチの push、プルリクエストの作成を行います。対象リポジトリは既定で `baserproject/basercms` で、環境変数 `BCSA_UPSTREAM` で変更できます。
 - **ローカルでの実行**: Docker コンテナ内で PHPUnit を実行します。
-- **それ以外の送信はしません**: 上記以外の外部サービスへのデータ送信、資格情報の読み取りや転送、Claude の権限設定の変更は行いません。フックや MCP サーバーも含みません。
+- **ブラウザの操作**: `basercms-playwright-check` は、利用者の了解を得て npm から `@playwright/test` を、Playwright の配布元から Chromium をダウンロードし、ローカルまたはテスト環境の画面を操作します。テスト用アカウントの認証情報は、利用者が環境変数で渡したものだけを使います。
+- **それ以外の送信はしません**: 上記以外の外部サービスへのデータ送信、上記以外の資格情報の読み取りや転送、Claude の権限設定の変更は行いません。フックや MCP サーバーも含みません。
 
 ---
 

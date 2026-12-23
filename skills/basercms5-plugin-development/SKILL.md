@@ -206,3 +206,5 @@ baserCMS 5系（CakePHP 5ベース）で**プラグインを新規開発・改�
 ## 9. テスト
 
 テストの実行手順・プラグイン単体（スタンドアロン）テスト基盤の導入・Fixture Factory の書き方は **basercms-unittest** スキルを正本として参照する。開発時の要点だけ挙げると: 管理画面はログイン付きコントローラ統合テストで GET 描画200＋POST フロー（DB 変化の assert）を固定する、描画200は warning を握り潰すのでテスト後に `error.log` の pristine を確認する、JS 連携がある画面は「JS が期待する DOM id/name が HTML に実在する」assert（§4の番人パターン）を置く、日付保存は値まで assert する（silently NULL を見逃さない）。
+
+テストが通ったら、PR の前に **basercms-security-check** で弱点を点検し、画面の動きが変わる変更は **basercms-playwright-check** で操作を通して確かめる。

@@ -1,15 +1,15 @@
 ---
 name: basercms5-claude-workflow-setup
-description: 'baserCMS5（CakePHP5）の開発・移行を Claude Code で進めるときに、着手前に一度参照する「推奨ワークフロー環境セットアップ」スキル（提案ベース・実行は opt-in）。「5系プラグインの開発や移行をこれから始める」「どう進めるのがベストか」「設計→計画→実装の進め方/環境を整えたい」「パーミッションを整理して Auto mode で進めたい」等のときに最初に参照する。superpowers brainstorming での設計、permissions-audit でのパーミッション整理、その上での Auto mode 利用、spec/plan などレビュー用の文書をコメントできるアーティファクト（Claude Docs のドキュメント）で渡すこと、brainstorming→plan プレビュー→spec 書き出しの順序を、強制せず"提案"する（やるかはユーザー判断、既に整っていればスキップ）。技術的な実装パターンは basercms5-plugin-development / basercms5-theme-development（共通ルールは basercms5-development）、移行の書き換えは basercms-plugin-4-to-5-upgrade / basercms-plugin-5x-update、テスト実行は basercms-unittest を参照。'
+description: 'baserCMS5（CakePHP5）の開発・移行を Claude Code で進めるときに、着手前に一度参照する「推奨ワークフロー環境セットアップ」スキル（提案ベース・実行は opt-in）。「5系プラグインの開発や移行をこれから始める」「どう進めるのがベストか」「設計→計画→実装の進め方/環境を整えたい」「パーミッションを整理して Auto mode で進めたい」等のときに最初に参照する。superpowers brainstorming での設計、permissions-audit でのパーミッション整理、その上での Auto mode 利用、spec/plan などレビュー用の文書をコメントできるアーティファクト（Claude Docs のドキュメント）で渡すこと、brainstorming→plan プレビュー→spec 書き出しの順序、実装後・PR 前のセキュリティチェックと Playwright での動作確認を、強制せず"提案"する（やるかはユーザー判断、既に整っていればスキップ）。技術的な実装パターンは basercms5-plugin-development / basercms5-theme-development（共通ルールは basercms5-development）、移行の書き換えは basercms-plugin-4-to-5-upgrade / basercms-plugin-5x-update、テスト実行は basercms-unittest、PR 前の点検は basercms-security-check、画面の動作確認は basercms-playwright-check を参照。'
 license: MIT
 ---
 
 # baserCMS5 × Claude Code 開発/移行ワークフロー 環境セットアップ
 
-baserCMS5（CakePHP5）の開発・移行を **Claude Code で進めるときの「ベストな進め方の環境」を提案する**ための入口スキル。技術的な実装・書き換えパターンは別スキル（`basercms5-plugin-development` / `basercms5-theme-development`、共通ルールは `basercms5-development` ほか）に任せ、本スキルは**どう進めるか＝設計→パーミッション整理→Auto mode→実装**の段取りだけを扱う。
+baserCMS5（CakePHP5）の開発・移行を **Claude Code で進めるときの「ベストな進め方の環境」を提案する**ための入口スキル。技術的な実装・書き換えパターンは別スキル（`basercms5-plugin-development` / `basercms5-theme-development`、共通ルールは `basercms5-development` ほか）に任せ、本スキルは**どう進めるか＝設計→パーミッション整理→Auto mode→実装→テスト→PR 前の確認**の段取りだけを扱う。
 
 ## ★大前提（このスキルの性格）
-- **ユーザーに"学習してもらう（教える）"のが主目的**: このスキルは作業を代行するためのものではなく、**推奨ワークフロー（brainstorming で設計／permissions-audit で権限整理／Auto mode／spec・plan をコメントできるドキュメントでレビュー）を、ユーザー自身が今後も使えるように「伝えて学習してもらう」**ためのもの。各ツールは「私（アシスタント）が黙って回す」のでなく、「**こういうときはこれを使うとよい**」とユーザーに教え、ユーザーが選んで使えるようにする。
+- **ユーザーに"学習してもらう（教える）"のが主目的**: このスキルは作業を代行するためのものではなく、**推奨ワークフロー（brainstorming で設計／permissions-audit で権限整理／Auto mode／spec・plan をコメントできるドキュメントでレビュー／PR 前のセキュリティチェックと画面の動作確認）を、ユーザー自身が今後も使えるように「伝えて学習してもらう」**ためのもの。各ツールは「私（アシスタント）が黙って回す」のでなく、「**こういうときはこれを使うとよい**」とユーザーに教え、ユーザーが選んで使えるようにする。
 - **提案であって強制ではない**: ここで示すのは「推奨」。`permissions-audit` の実行も Auto mode への切替も**ユーザーが選ぶ（opt-in）**。「今回はやらない」も尊重し、そのまま実装に進んでよい。
 - **冪等・低摩擦**: 技術スキルから毎回最初に呼ばれても繰り返さない。**既に整っていれば即スキップ**。下記「現状チェック」で整っている項目は飛ばし、足りない項目だけを軽く提案する。
 - **スキルから自動で環境を変えない**: Auto mode の切替や設定の最終適用は**ユーザー操作**。本スキルは案内と、ユーザーが望んだときの作業（permissions-audit の実行等）に留める。
@@ -27,16 +27,16 @@ baserCMS5（CakePHP5）の開発・移行を **Claude Code で進めるときの
 - ※ spec / plan をレビューに渡すには **Artifact ツールと Claude Docs のコネクタ**が要る（Claude デスクトップアプリ等）。無い環境では代替手段を相談。
 
 ## 前提: 常時ON規則を CLAUDE.md に入れる（提案・opt-in・置き場所はユーザー選択）
-本スキルは「設計→計画→spec の順序」「spec/plan などレビュー用の文書の渡し方」の**詳細手順の正本**を持つ（下記セクション）。ただし**スキルは呼び出されたときだけ読み込まれる**ため、これらを**全セッションで自動発火（常時ON）**——特に「毎回言われなくても自動でコメントできるドキュメントで渡す」——にしたい場合は、**CLAUDE.md（毎回自動読込）に短いトリガ規則を入れる**必要がある。これも環境セットアップの一部として**提案**する（opt-in・やるかはユーザー判断・既にあればスキップ）。
+本スキルは「設計→計画→spec の順序」「spec/plan などレビュー用の文書の渡し方」の**詳細手順の正本**を持つ（下記セクション）。ただし**スキルは呼び出されたときだけ読み込まれる**ため、これらを**全セッションで自動発火（常時ON）**——特に「毎回言われなくても自動でコメントできるドキュメントで渡す」——にしたい場合は、**CLAUDE.md（毎回自動読込）に短いトリガ規則を入れる**必要がある。PR 前の確認も同じく、入れておくと毎回自動で思い出せる。これも環境セットアップの一部として**提案**する（opt-in・やるかはユーザー判断・既にあればスキップ）。
 
 **★追記先はユーザーに選んでもらう**（どちらに入れるか必ず確認する）:
 - **(A) グローバル `~/.claude/CLAUDE.md`** → **全プロジェクトで常時ON**（baserCMS5 を複数プロジェクトで触るなら基本こちら）
 - **(B) プロジェクトの CLAUDE.md**（プロジェクト直下の `CLAUDE.md` 等） → **そのプロジェクトだけ常時ON**（このプロジェクトに閉じて効かせたいとき）
 
-選んでもらった側の CLAUDE.md に、次の2ブロックを追記することを提案する（既にあればスキップ）:
+選んでもらった側の CLAUDE.md に、次の3ブロックを追記することを提案する（既にあればスキップ）:
 
 ```markdown
-> 下記2つは全プロジェクト共通の常時ONルール（要点のみ）。詳細手順は `basercms5-claude-workflow-setup` スキルに集約（あるプロジェクトはそれを正本に参照／無くても下記要点で運用可）。
+> 下記3つは全プロジェクト共通の常時ONルール（要点のみ）。詳細手順は `basercms5-claude-workflow-setup` スキルに集約（あるプロジェクトはそれを正本に参照／無くても下記要点で運用可）。
 
 ## spec / plan などのレビュー用の文書（常時ON・要点）
 - spec（設計書）/ plan（実装計画）・報告書・計画書など、人にレビューしてもらう文書を作成・更新したら、コメントできるアーティファクト（Claude Docs のドキュメント）で開いて渡すまで自動で行う（毎回「見せて」と言われなくても）。HTML にしてブラウザで開く形は使わない。
@@ -46,6 +46,9 @@ baserCMS5（CakePHP5）の開発・移行を **Claude Code で進めるときの
 
 ## brainstorming（設計）→ plan プレビュー → spec 書き出し（常時ON・要点）
 - superpowers:brainstorming の設計は、いきなり docs/superpowers/specs/ に書き出さず、plan モードで plan ファイル記述 → ExitPlanMode でレビュー → 承認＆反映 → docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md 書き出し → 上記のコメントできるドキュメントで渡す → writing-plans の順（plan モードでレビューを挟むとき）。通常対話の brainstorming は従来どおり直接 spec でよい。
+
+## PR 前の確認（常時ON・要点）
+- baserCMS の実装とユニットテストが終わったら、PR を出す前に basercms-security-check で自分の変更を点検し、画面の動きが変わる変更は basercms-playwright-check で動作を確かめる。省いたときは、完了報告に省いたことと理由を書く。
 ```
 
 - ※ ドキュメントで渡すには Artifact ツールと Claude Docs のコネクタが必要（無い環境では代替を相談）。
@@ -59,6 +62,7 @@ baserCMS5（CakePHP5）の開発・移行を **Claude Code で進めるときの
 4. **設計は superpowers `/brainstorming` を使うことを"ユーザーに推奨として伝える"**: このスキルが勝手に brainstorming を起動するのではない。**「新規開発や大きめの改修など、何かをやりたいときは、いきなり実装せず、プランモードに切り替えて `/brainstorming` スキルで設計してから進めるのがおすすめです」とユーザーに伝える**（提案）。これにより、ユーザーが「brainstorming で設計したい」と判断できるようになる（実際の設計対話は、探索→1問ずつ質問→2〜3案→セクションごと合意 の流れ）。
    - 補足: `brainstorming` は自動では起動せず、ユーザーがそれで進めたいとき（または「設計から」と依頼したとき）に呼び出される。superpowers 未導入なら前提節の導入案内へ誘導する。
 5. **実装フェーズへ**: 設計が固まったら下記「設計→計画→spec の順序」に従い、実装は技術スキル（正本は `basercms5-plugin-development` / `basercms5-theme-development`、共通ルールは `basercms5-development`、移行は `basercms-plugin-4-to-5-upgrade` / `basercms-plugin-5x-update`）＋テストは `basercms-unittest` で進める。大規模プラグイン移行の進め方（横断コードチェック→横断構文5系化→テスト&ブラウザ）は `basercms-plugin-4-to-5-upgrade`「移行の進め方」を参照。
+6. **PR 前の確認（opt-in）**: 実装とユニットテストが終わったら、下記「PR 前の確認」の2つを**提案**する。
 
 ## 設計→計画→spec の順序（plan モードでレビューを挟む場合）
 > この手順の**正本はこのスキル**（`~/.claude/CLAUDE.md` 側は要点＋本スキルへの参照に集約済み・重複防止）。
@@ -84,6 +88,16 @@ spec（設計書）や plan（実装計画）・報告書・計画書など**人
 - **更新したら既存のドキュメントを直す**（作り直して URL を変えない。レビューする人が同じリンクで追えるように）。
 - **Claude Docs のコネクタが無い環境**（Artifact ツールが無い CLI など）では、その旨を伝えて代替手段をユーザーと相談する（Markdown のまま読んでもらう、など）。黙って HTML 化に戻さない。
 
+## PR 前の確認（セキュリティチェックと画面の動作確認）
+実装とユニットテストが終わったら、PR を出す前に次の順で確かめることを提案する。
+
+1. **`basercms-security-check`**: 自分の変更に弱点がないかを点検する。コードが変わる開発なら、規模が小さくても提案する。
+2. **`basercms-playwright-check`**: 画面の動きが変わる開発で、操作の流れを実際のブラウザで通す。画面に影響しない変更では省く。
+
+- 点検を先にするのは、見つかった穴を直すと画面の動きも変わることがあるため。動作確認のあとでコードを直したら、関係する流れをもう一度通す。
+- 省いたとき・動かせなかったときは、完了報告に**省いたことと理由**を書く。「確認済み」とまとめない。
+- 自動で確かめられず、ユーザーに目視を頼むときは、下の「対象URLを明示する」に従う。
+
 ## Auto mode の前提と注意
 - **前提**: Auto mode（自動承認）を使う前に `permissions-audit` でパーミッションを整理し、**危険操作は deny 済み**にしておく。未整理のまま自動承認は危険。
 - **スキルからは有効化できない**: Auto mode は Claude Code の CLI 機能。本スキルは「ここで切り替えると効率的」と案内するだけで、切替はユーザーが行う。
@@ -102,4 +116,5 @@ spec（設計書）や plan（実装計画）・報告書・計画書など**人
 - パーミッション整理: `permissions-audit`
 - 技術パターン（実装）: `basercms5-development`（5系共通ルールの基底）/ `basercms5-plugin-development`（プラグイン開発の正本）/ `basercms5-theme-development`（テーマ開発の正本）/ `basercms-plugin-4-to-5-upgrade`（プラグイン4→5の書き換え＋「移行の進め方」）/ `basercms-plugin-5x-update`（5.x 間の更新）/ `basercms4-to-5-upgrade`（サイト全体の4→5）
 - テスト実行: `basercms-unittest`
+- PR 前の確認: `basercms-security-check`（弱点の点検）/ `basercms-playwright-check`（画面の動作確認）
 - レビュー用の文書の受け渡し: Artifact ツール（quickstart `intent: "document"`）＋ Claude Docs のコネクタ

@@ -218,7 +218,7 @@ class SampleCommitFactory extends CakephpBaseFactory
 
 ## コントローラ統合テスト（管理画面・実証済み）
 
-スタンドアロン環境でも baser-core 流の **HTTP 統合テスト**が動く。GET でテンプレートまで描画されるので、**手動ブラウザ確認の代替（自動の画面確認）**になり、移行で崩れたテンプレート/フォームを検知できる。
+スタンドアロン環境でも baser-core 流の **HTTP 統合テスト**が動く。GET でテンプレートまで描画されるので、**手動ブラウザ確認の代替（自動の画面確認）**になり、移行で崩れたテンプレート/フォームを検知できる。JavaScript の動きや複数画面の流れはここでは確かめられないので、`basercms-playwright-check` を使う。
 
 - 様式（baser-core `tests/TestCase/Controller/Admin/*ControllerTest.php` を手本）:
   ```php
@@ -274,4 +274,4 @@ class SampleCommitFactory extends CakephpBaseFactory
 - 全体テストでメソッド名を表示したい場合は環境変数 `SHOW_TEST_METHOD=true`（`BcTestCase::setUp` が対応）。
 - ローカル固有の事情は `.github/instructions/local.instructions.md`（`.gitignore` 対象で存在しない場合あり）も参照。
 
-関連: 移行起因の不具合の修正レシピは `cakephp-migration` / `php-migration` スキルへ。
+関連: 移行起因の不具合の修正レシピは `cakephp-migration` / `php-migration` スキルへ。PR 前の弱点の点検は `basercms-security-check`、画面の動作確認は `basercms-playwright-check` へ。

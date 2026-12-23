@@ -203,3 +203,7 @@ class XxxMiddleware implements \Psr\Http\Server\MiddlewareInterface
 ## 10. 標準搭載フィールドタイプ一覧（追加開発不要な範囲の把握）
 
 `vendor/baserproject/bc-custom-content/plugins/` 配下に標準搭載: `BcCcText`/`BcCcTextarea`/`BcCcWysiwyg`/`BcCcSelect`/`BcCcRadio`/`BcCcCheckbox`/`BcCcDate`/`BcCcDateTime`/`BcCcTel`/`BcCcEmail`/`BcCcPassword`/`BcCcHidden`/`BcCcFile`/`BcCcRelated`/`BcCcMultiple`/`BcCcAutoZip`/`BcCcPref`。必要な型がなければ、既存の `BcCc*` プラグインの構成（`config.php`・`config/setting.php`・`src/View/Helper/BcCcXxxHelper.php`・`templates/Admin/element/preview.php`）を手本に独自フィールドタイププラグインを開発する。外部提供のフィールドタイプ拡張プラグイン（リッチテキストエディタ系等）を追加導入するケースもあり、多くは Migrations を持たない最小構成で、他の `BcCc*` 同様 `plugins` テーブルへの直接INSERTで有効化できることが多い。
+
+---
+
+**PR・納品の前に**: **basercms-security-check** で弱点（エスケープ漏れ・公開範囲など）を点検し、画面の動きが変わる変更は **basercms-playwright-check** で操作を通して確かめる。

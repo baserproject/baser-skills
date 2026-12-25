@@ -1,6 +1,6 @@
 ---
 name: basercms5-development
-description: 'baserCMS 5系（CakePHP 5.0.5系）＋ jQuery プロジェクトの共通ルール（環境・ディレクトリ構成・命名規則・ログ／エラーハンドリング・コアハック禁止・サーバ制約）を定めた基底スキル。「baserCMS 5 で開発」「5系プロジェクトの構成・規約を確認」「htdocs/plugins 配下の配置」「CakeLog でログ出力」「htdocs/vendor/baserproject・cakephp はコアハック禁止」等、5系プロジェクト共通の方針・制約を確認する際に参照する。プラグイン開発・改修の実装パターン（Table/Entity・コントローラ・管理画面フォーム・イベント・Vue/JS 等）は basercms5-plugin-development、テーマ開発・改修（layout/element・ウィジェット・メールフォームテンプレ・アセット）は basercms5-theme-development が正本。baserCMS 4系の開発は basercms4-development、4→5 へのアップグレードは basercms4-to-5-upgrade スキルを参照。'
+description: 'baserCMS 5系（CakePHP 5.0.5系）＋ jQuery プロジェクトの共通ルール（環境・ディレクトリ構成・命名規則・ログ／エラーハンドリング・コアハック禁止・サーバ制約）を定めた基底スキル。「baserCMS 5 で開発」「5系プロジェクトの構成・規約を確認」「htdocs/plugins 配下の配置」「CakeLog でログ出力」「htdocs/vendor/baserproject・cakephp はコアハック禁止」「本番（レンタルサーバ）は SSH 接続できない前提」「本番で扱えるのは基本的に FTP・データベース・ブラウザ」「サーバで bin/cake・composer を流せない」「config/jwt.pem が無いという file_get_contents の警告」等、5系プロジェクト共通の方針・制約を確認する際に参照する。プラグイン開発・改修の実装パターン（Table/Entity・コントローラ・管理画面フォーム・イベント・Vue/JS 等）は basercms5-plugin-development、テーマ開発・改修（layout/element・ウィジェット・メールフォームテンプレ・アセット）は basercms5-theme-development が正本。baserCMS 4系の開発は basercms4-development、4→5 へのアップグレードは basercms4-to-5-upgrade スキルを参照。'
 license: MIT
 ---
 
@@ -141,6 +141,44 @@ $this->log(print_r($array, true), PROJECT_PLUGIN_ACTION);
 共通ルールのサーバ構成・制約も参照してください。
 
 - baserCMS はドキュメントルート配下に配置（`index.php` がルート）
+
+### ★本番（レンタルサーバ）は SSH 接続できない前提で手順を組む
+
+**本番環境（レンタルサーバ）は、基本的に SSH 接続できない**。一般的な本番環境で扱えるのは次の 3 つで、特殊な要件が無い限り、これ以外には触れない。
+
+SSH や cron などが使える案件もあるが、**使えることがわかるまでは前提にしない**。手順書・提案・エラーの解決策は、まずこの 3 つで完結する形で組む。
+
+| 扱えるもの | できること | 基本的にできないこと |
+|---|---|---|
+| **ブラウザ** | baserCMS の管理画面・フロントの操作。レンタルサーバの管理画面（phpMyAdmin 等）の操作 | — |
+| **FTP** | ファイルのアップロード・ダウンロード・削除・権限の変更 | コマンドの実行 |
+| **データベース** | テーブルの中身の参照・SQL の実行・インポート／エクスポート（phpMyAdmin 等から） | **DB サーバーそのもの**（設定の変更・ユーザーの作成・再起動・`mysqldump` 等のコマンド） |
+
+- **サーバで `bin/cake`・`composer`・`openssl` などのコマンドを流す手順を前提にしない**。cron の登録・PHP の設定の変更・Web サーバーの設定の変更なども同じ。使える案件であることをユーザーに確かめてから使う。
+- **コマンドでしか作れないものは、ローカルで作ってアップロードする**。`vendor/` は composer でローカルに作って配る（サーバで composer を流さない）。DB の変更（マイグレーション・データの修正）は、ローカルで作った SQL やダンプを、DB のインポート・SQL の実行で当てる。
+- 上の 3 つで完結しない作業が出たら、まずローカルで済ませる方法を探す。それでも無理なら、その案件で使える手段（SSH・cron 等）があるかをユーザーに確かめる。
+- **Git で配られないファイルに注意する**。`.gitignore` で除外されている環境固有のファイルは、Git で反映しても配布先に届かない。代表例が次の JWT 鍵。
+
+#### 例: JWT 鍵（`config/jwt.key`・`config/jwt.pem`）
+
+- 標準の `.gitignore` で除外されており、インストール時（`bin/cake install` 等）に作られる。Git で反映したサーバには届かない。
+- 無いと、管理画面を開いたときの管理 API（例 `/baser/api/admin/bc-favorite/favorites/index.json`）で次の警告が出続ける（`BaserCorePlugin::setupJwtAuth()`）。
+  `warning: file_get_contents(.../config/jwt.pem): Failed to open stream: No such file or directory`
+- 本番サーバーに SSH でアクセスできない前提の場合は、**ローカルで作った鍵を各環境（ステージング・デモ・本番）で共通に使い、2ファイルを FTP で配布先の `config/` にアップロードする**。環境ごとに作り分けない。
+- ローカルの鍵は、ローカルのインストール時に作られている。無ければ `bin/cake create jwt`（中身は `openssl` の 2 コマンド）をローカルで流して作る。
+
+  ```bash
+  openssl genrsa -out jwt.key 2048
+  openssl rsa -in jwt.key -outform PEM -pubout -out jwt.pem
+  ```
+
+- `jwt.key` は秘密鍵。リポジトリ（特に公開リポジトリ）にコミットしない（標準の `.gitignore` のまま除外しておく）。
+- **管理画面（ブラウザ）から鍵を作り直す機能は無い**（5.4.3 で確認）。ブラウザの操作の途中で作られる場面は次の 3 つだけで、どれも鍵を作る目的では使わない。
+  - Web のインストーラ（DB の設定を終えたとき）: インストールのときだけ
+  - コアのアップデートの 5.2.3 の処理: 5.2.3 をまたいで上げるときに 1 回だけ
+  - BcMcp プラグインのインストール（`jwt.pem` が無いときだけ）: `config/.env` の `OAUTH2_ENC_KEY` が新しい値に書き換わり、発行済みの OAuth の認証が使えなくなる
+- 上の 3 つも、中ではサーバ上で PHP の `exec()` から `openssl` を呼んでいる。`exec()` が禁止されたレンタルサーバでは、ブラウザから操作しても鍵は作られない。
+- 管理 API の `JwksController` は公開鍵を返すだけで、鍵は作らない。
 
 ---
 

@@ -61,6 +61,9 @@ docker exec basercms sh -c 'cd /var/www/html && php -l plugins/baser-core/src/Co
    - `git diff HEAD -- <file>` … 当該ファイルが自分の変更対象か。
    - 未変更ファイル かつ プラグインロード依存（`Plugin::isLoaded('X')` が false で behavior 未アタッチ＝`Unknown method` 等）／DIコンテナ未登録（`Alias ... is not being managed by the container`）／外部プラグインクラス未ロード／**英語↔日本語メッセージ不一致**（ロケール/翻訳）なら、移行起因ではなく環境・テスト要因の可能性が高い。
    - **クリーンな baseline は作りにくい**点に注意：フレームワークを上げた後は vendor が入れ替わっているため、単純な `git stash` では移行前の状態を再現できない。
+   - **実行環境が原因の失敗**もある。サイトの URL にポート番号が付いている（URL を比べるテストが落ちる）、メールサーバーがない（送信を伴うテストが落ちる）、外部サイトに接続できない（URL から取得するテストが落ちる）、など。
+   - どの場合も「無関係」と決める前に、**変更前のコードを同じ環境で流し、同じテストが同じ理由で落ちるか**を確かめる。報告には、落ちたテスト名と理由を書く。
+   - CI がテストの開始前に落ちるときは、コンテナの起動（ポートの重なりなど）を先に疑い、ほかの系列のブランチで直っていないか見比べる。
 4. **修正 → lint → `--filter` で単体確認 → 全テスト再実行**で件数の改善と新規回帰を確認する。
 5. **「ある値が保存後に NULL/不正になる」系（afterSave 連鎖が絡む）の特定法**: エンティティのプロパティをログしても**全ポイントで正しい値**なのに DB が NULL、ということが起きる（dirty でない／別エンティティの save が原因）。**DB を生SQLで段階的に読んで二分**する: 怪しい処理（save / afterSave / cascade メソッド）の**前後**に `$d = $this->getConnection()->execute("SELECT col FROM t WHERE id=?", [$id])->fetch("assoc"); \Cake\Log\Log::write("debug", "STEPn=".var_export($d["col"]??"NULL", true));` を仕込み、`tests/TestApp/logs/debug.log` を `grep` してどのステップ後に化けるかを挟み込みで特定する（`?? 'X'` は null を 'X' に潰すので解釈に注意）。原因の save を見つけたら、その save が書く**値そのもの**をログする（例: 集計が `2026.0` 等の異常値→ `func()->min(datetime)` の数値化など）。デバッグ用ログ・一時テストは特定後に**必ず全削除**する。
 
@@ -204,6 +207,12 @@ class SampleCommitFactory extends CakephpBaseFactory
 - **save 系コールバックは persist で発火する**（例 SamplePractices の afterSave）。これを利用して afterSave の結果（calc_amount 等）を persist 後に assert できる。
 - BTM/HABTM のテストデータは join テーブルへ直接リンク: 例 `users_user_groups` は `TableRegistry::getTableLocator()->get('UsersUserGroups')->setTable('users_user_groups')` で `newEntity(['user_id'=>, 'user_group_id'=>])->saveOrFail()`。グループ本体は `get('BaserCore.UserGroups')->save(newEntity(['name'=>'unit_1','title'=>..,'auth_prefix'=>'Admin']))`。
 
+### 値を省略したデータが原因の失敗
+Factory で省略した項目には、Faker の値が入ることがある。乱数の種は固定されている（`BaseFactory` の `seed(1234)`）ので、値は実行のたびには変わらないが、**テストや Factory の呼び出しを足すと、後に続くデータの値がずれる**。
+- 現れ方: 触っていない既存のテストが、特定の PHP の版や実行順でだけ、毎回落ちる。再実行しても直らない。「たまたま」で片付けない。
+- 起きやすい形: 「別の値に変わったこと」「条件に当たらないこと」を確かめるテストで、元の値が偶然、変更後の値や条件と同じになる（省略した投稿日が、絞り込みの月と重なるなど）。
+- 直し方: 判定に関わる項目（日時・状態・フラグ・名前）は、Factory に任せず**テスト側で値を指定する**。
+
 ### テスト用スキーマ（migration が未完成な場合）
 プラグインの `config/Migrations` が一部テーブルしか作らないことがある（移行途中）。テストDBに必要なテーブルが無いと集計テストが組めない。
 - **本番の `SHOW CREATE TABLE` を忠実に再現する migration を足す**（`BaseMigration::up()` 内で `$this->execute(<<<'SQL' CREATE TABLE ... SQL)`）。文字化けする日本語 `COMMENT` 句は除去してよいが、**列名・型・charset は本番に合わせる**。`down()` で `DROP TABLE IF EXISTS`。
@@ -267,10 +276,13 @@ class SampleCommitFactory extends CakephpBaseFactory
 ## 並列でテストを回すときの注意（テストDBの競合）
 
 複数の作業を並列に進めるとき、**`vendor/bin/phpunit`（フルスイート）を同時に複数走らせない**こと。共有のテストDB `test_<project>_v5` を使うため、fixture の truncate / insert が競合して不安定になる（落ちたり相互汚染したり）。並列で書き換えを進める場合は、各並列ジョブは `php -l`（構文チェック）までに留め、**フルスイートは最後に1回だけ**まとめて実行する。
+ほかの作業と同時にフルスイートを流したいときは、コンテナ・ネットワーク・DB を分けた使い捨ての環境を作る。そのために `config/install.php` などを一時的に退避したら、終わったあとに必ず戻し、戻したことを確かめる。
 （移行全体をどの順序で進めるか＝横断コードチェック→構文5系化→テスト＆ブラウザ、という方法論は `basercms-plugin-4-to-5-upgrade`「移行の進め方」を参照。本スキルはテストの実行・調査のみを扱う。）
 
 ## メモ
 
+- 不具合を直すときのテストは、**直す前のコードで失敗し、直した後に通る**ことを確かめる。直した後に通っただけでは、その不具合を捕まえているか分からない。
+- 対応する PHP の版が複数あるときは、最も古い版でも流す（新しい版の構文が混ざると、古い版だけで落ちる）。
 - 全体テストでメソッド名を表示したい場合は環境変数 `SHOW_TEST_METHOD=true`（`BcTestCase::setUp` が対応）。
 - ローカル固有の事情は `.github/instructions/local.instructions.md`（`.gitignore` 対象で存在しない場合あり）も参照。
 

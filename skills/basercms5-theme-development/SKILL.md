@@ -1,12 +1,30 @@
 ---
 name: basercms5-theme-development
-description: 'baserCMS 5系（CakePHP 5ベース）のテーマを新規開発・改修する際の正本パターン集。「テーマを作成」「テーマプラグインの構造」「layout/element の書き方」「固定ページテンプレート（$page->contents）」「ウィジェット element の配置（element/widget）」「メールフォームテンプレート（createMailForm / mailFormControl 等 BcBaser の mailForm 系）」「ブログテンプレート（posts/single・getEyeCatch・posted）」「BcBaser ヘルパの委譲機構（methods()）」「css()/js() の $inline」「getUrl でのURL生成」「currentContent/currentSite」「BcUtil::loginUser」「BcSiteConfig::get」「テーマの webroot アセット配信」等で参照する。共通ルールは basercms5-development、プラグイン内部コード（Controller/Table）は basercms5-plugin-development、4系テーマの移行は basercms-theme-4-to-5-upgrade を参照。'
+description: 'baserCMS 5系（CakePHP 5ベース）のテーマを新規開発・改修する際の正本パターン集。「テーマを作成」「テーマプラグインの構造」「layout/element の書き方」「固定ページテンプレート（$page->contents）」「ウィジェット element の配置（element/widget）」「メールフォームテンプレート（createMailForm / mailFormControl 等 BcBaser の mailForm 系）」「ブログテンプレート（posts/single・getEyeCatch・posted）」「BcBaser ヘルパの委譲機構（methods()）」「css()/js() の $inline」「getUrl でのURL生成」「currentContent/currentSite」「BcUtil::loginUser」「BcSiteConfig::get」「テーマの webroot アセット配信」「AI・MCP でテーマを作る」「checkTheme / getThemeHelpers / diagnosePage」「書いた覚えのない CSS が効く」等で参照する。共通ルールは basercms5-development、プラグイン内部コード（Controller/Table）は basercms5-plugin-development、4系テーマの移行は basercms-theme-4-to-5-upgrade を参照。'
 license: MIT
 ---
 
 # baserCMS 5系 テーマ開発パターン集
 
 本スキルの対象は baserCMS 5系（CakePHP 5ベース）における**テーマの新規開発・改修**。5系のテーマは**プラグイン形式**であり、`plugins/<ThemeName>/` に配置してテンプレート（`templates/`）・アセット（`webroot/`）・少数のフロント表示用 Helper（`src/View/Helper/`）で構成する。環境・ディレクトリ・命名・コアハック禁止などの共通ルールは **basercms5-development**、テーマに Controller/Table などプラグイン相当の内部コードを持たせる場合は **basercms5-plugin-development**、4系テーマからの移行作業は **basercms-theme-4-to-5-upgrade** を参照する。
+
+## MCP で確かめながら作る（5.4.4 以降）
+
+baserCMS の MCP サーバー（BcMcp）につながっていて、下のツールが一覧にあれば、grep や推測の前に使う。どれも調べるだけで、テーマもサイトも変更しない。
+
+| いつ | ツール |
+|---|---|
+| テンプレートを書く前に、ヘルパーの有無と引数を確かめる | `getThemeHelpers` |
+| 書き終えたら、コードの間違いと、サイトに足りないものを探す | `checkTheme` |
+| 適用したら、各ページの警告、使われたテンプレート、効いている CSS を調べる | `diagnosePage` |
+
+引数、返ってくる値、つなぎ方、進め方の詳細は、公式ガイドの [AIとテーマを作る](https://baserproject.github.io/5/theme/ai_theme) を作業の前に読む。ページがまだないときは、対象の版の `plugins/bc-mcp/README.md`（composer で入れた環境では `vendor/baserproject/bc-mcp/README.md`）の「テーマ作り関連」を読む。
+
+- **テーマに合わせてサイトを設定する**。今のサイトの状態に、テーマを合わせない。足りないページやブログは MCP で追加する。
+- **プラグインを有効にする操作とウィジェットの配置は、利用者に頼む**。何をしてほしいかを具体的に伝える。
+- **テーマの適用は、手元の開発環境で行う**。適用すると、公開ページの見た目がすぐに変わる。
+- `checkTheme` の `ok` が `true` でも、ステータスが 200 でも、完成とはみなさない。`diagnosePage` の `phpErrors` と `missingFiles` が空であることを確かめ、見た目はブラウザで見る。
+- **ツールがないとき**（5.4.3 以前、つないでいない、システム管理グループ以外のユーザーでつないでいる）は、§3 の grep での確認と、ブラウザやログでの確認で進める。
 
 ## 1. テーマプラグインの構造
 
@@ -70,7 +88,7 @@ $siteId = $currentSite?->id;
 `$this->BcBaser->blogPosts('news', 5)` のような機能系ショートカットは、BcBaserHelper 自体のメソッドではなく、各プラグインの `Bc<Plugin>BaserHelper::methods()` が返す**マッピングテーブル**経由で `__call` に委譲される（例: bc-blog の `BcBlogBaserHelper::methods()` に `'blogPosts' => ['Blog', 'posts']`）。
 
 - **実在確認は2段階で行う**: ①`grep -rln "function <名前>" vendor/baserproject/` で関数定義を探す → ②見つからなければ `grep -rn "'<名前>'" vendor/baserproject/*/src/View/Helper/Bc*BaserHelper.php` で `methods()` マッピングを探す。マッピング委譲のため**関数定義が無いのが正常**であり、①だけで「存在しない」と判定しない。
-- 委譲先メソッドは**提供プラグインが有効なときだけ**動く。無効時は BadMethodCall になる。
+- 委譲先メソッドは**提供プラグインが有効なときだけ**動く。無効時や、メソッド名を間違えたときも**エラーにならず、何も表示されない**（`null` が返る）。表示が出ないときは、名前とプラグインの有効化を確かめる。
 
 ### よく使う静的ユーティリティ
 

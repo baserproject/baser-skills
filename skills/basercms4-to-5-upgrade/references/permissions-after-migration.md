@@ -29,7 +29,7 @@ use Cake\ORM\TableRegistry;
 
 const OPERATORS = 2; // 作り直すユーザーグループの ID（例 operators）
 // permission.php を持たず「フルアクセス」になるプラグインのうち、運営者には使わせないもの
-const DENY_PLUGINS = ['BcDbMigrator', 'BcAddonMigrator', 'BcMcp']; // サイトに合わせて足す（静的書き出しのプラグインなど）
+const DENY_PLUGINS = ['BcDbMigrator', 'BcAddonMigrator', 'BcMcp']; // サイトに合わせて足す（静的書き出しのプラグインなど）。BcMcp は 5.4.2 から permission.php があり、初めから拒否
 // permission.php を持たないプラグインのうち、運営者に使わせるもの（5.4.2 から。フルアクセスを作る）
 const ALLOW_PLUGINS = []; // 例 ['CuApprover', 'CuCustomField', '<独自プラグイン>']
 
@@ -105,11 +105,11 @@ if ($old) {
 exit($ng ? 1 : 0);
 ```
 
-## 2. 管理者以外の管理画面を速くする（PermissionsService の差し替え）
+## 2. 管理者以外の管理画面を速くする（PermissionsService の差し替え。5.4.2 以前だけ）
 
 ### 2-1. まず、直っている版か確かめる
 
-コアの `vendor/baserproject/baser-core/src/Service/PermissionsService.php` の `check()` で、公開側の URL を解析せずに返す処理や、判定の結果を控える処理が入っていれば、上流で直っているので差し替えは要らない。入っていなければ 2-2 へ。
+**5.4.3 で直った**（baserproject/basercms #4638）。コアが 5.4.3 以降なら差し替えは要らない。5.4.3 以降に 2-2 のクラスを置くと、コアに増えた `clearCache()` と合わず致命的なエラーになる。5.4.2 以前に留まるときだけ 2-2 へ。
 
 遅いかどうかは、管理者以外のアカウントで、記事の多いブログの記事一覧を開いて確かめる（管理者だと判定を通らないので速い）。原因の確かめ方: MySQL の `general_log` を一時的に有効にし、そのページを1回開いて、`Contents.url IN (...)` の問い合わせが行の数だけ大量に出ていないか見る。
 

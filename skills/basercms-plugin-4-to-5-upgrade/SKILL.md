@@ -65,7 +65,7 @@ license: MIT
 - `FrozenTime` → `Cake\I18n\DateTime` が推奨。ICU パターンと PHP `date()` 形式の使い分け・null 安全の正本は basercms5-plugin-development §7「日付・数値・文字列」を参照。
 
 #### ★4系 `pages.code`（固定ページ専用の style/script）は移行で消える
-- 4系の `pages` テーブルには本文 `contents` とは別に **`code` カラム**があり、管理画面の「コード」欄からそのページ専用の `<style>` / `<script>` / `<?php $this->BcBaser->css('page/xxx') ?>` を書けた。**5系の `pages` に該当カラムは無く、BcDbMigrator は警告も出さずに捨てる。**
+- 4系の `pages` テーブルには本文 `contents` とは別に **`code` カラム**があり、管理画面の「コード」欄からそのページ専用の `<style>` / `<script>` / `<?php $this->BcBaser->css('page/xxx') ?>` を書けた。**5系の `pages` に該当カラムは無く、BcDbMigrator は取り込まずに捨てる**（5.2.1 からは、捨てたページの ID が `migrate_db` のログに出る。5.2.0 までは何も出ない）。
 - 症状: 移行後、特定の固定ページだけレイアウトが崩れる（ボタンがただの箇条書きになる、画像が原寸で出る等）。**本文HTMLも読み込むCSSも本番と完全に同じなのに崩れる**ので原因を見失いやすい。**「本番のHTMLにインライン `<style>` があるのに移行後には無い」**が決め手。
 - 検出: 4系バックアップzipの `core/pages.csv` を開き、`code` 列が空でない行を数える。`SELECT id FROM <prefix>pages WHERE code <> ''` でもよい。**該当は数ページしかないことが多いので、全ページ目視ではなく必ずこの方法で洗う。**
 - 変換: 4系は `code` を**本文の直前**（`<div class="bge-contents">` の先頭）に出力していたので、**`contents` の先頭に連結すれば描画結果は同じ**になる。`<?php ... ?>` は5系の `contents` では実行されないので取り除き、**除去した PHP は必ず個別に評価する**（`css()` / `js()` の参照先が実在するか、`header('Location: ...')` のような副作用が無いか）。移行後にDBを作り直す前提なら、**手作業のSQLではなく「4系バックアップから SQL を生成するスクリプト」にしておく**（公開直前の再変換でも同じ結果になる）。
@@ -417,7 +417,7 @@ CakePHP 5 の親クラスは主要プロパティに**型宣言**を持つため
 - **対処**: default 接続に寄せ、**テーブル名側にプレフィックスの差分を持たせる**。
   `Datasources.default.prefix = 'mysite_'` のまま `$this->setTable('ct_works')` とすれば物理名 `mysite_ct_works` に一致する。モデルの `var $useDbConfig` は削除。
 - **バックアップ zip には入る**: `custom` が同一DBなら `listSources()` が拾うため、4系のバックアップにも `CtWorksSchema.php` / `ct_works.csv` が含まれ、BcDbMigrator を素通りして default 接続へ復元される。事前に `unzip -l <backup>.zip | grep -i ct_` で確認しておく。
-- **Migrations のファイル名規約に注意**: `BcDatabaseService::getAppTableList()` は `config/Migrations/*_Create<Name>.php` というファイル名から `Inflector::tableize()` でテーブル名を逆算する。`<ts>_CreateCtWorks.php` のように**実テーブル名に一致させる**と、移行後の v5 バックアップにも独自テーブルが含まれるようになる。
+- **Migrations のファイル名規約に注意（5.4.2 まで）**: `BcDatabaseService::getAppTableList()` は `config/Migrations/*_Create<Name>.php` というファイル名から `Inflector::tableize()` でテーブル名を逆算する。`<ts>_CreateCtWorks.php` のように**実テーブル名に一致させる**と、移行後の v5 バックアップにも独自テーブルが含まれるようになる。5.4.3 からは、ファイルの中の `->table('<テーブル名>')` … `->create()` も見るので、ファイル名が違っていても含まれる。
 - **belongsToMany は `through` で中間テーブルを明示する**。省略すると結合テーブルのエイリアスが**プレフィックス込み**（例 `MysiteCtCompaniesWorks`）になり、`'sort' => ['CtCompaniesWorks.sort' => 'ASC']` が `Unknown column 'CtCompaniesWorks.sort' in 'order clause'` で解決できない。
 
 ## C-R. `Config/Schema` を持たないプラグインのテーブルは4系バックアップに入らない（実証済み）
@@ -471,5 +471,5 @@ public function bcSearchIndexSearchIndexesBeforeRedirect(Event $event): void
 
 ### 注意
 
-- **CLI の `bin/cake search_index reconstruct`（5.4.3〜）はコントローラを通らないので、上のイベントが発火しない**。CLI で作り直すと独自のテーブルの行は消えたままになる。CLI を使う手順では、続けて `rebuildSearchIndexes()` を呼ぶコマンドを流すか、管理画面のボタンで作り直す
+- **CLI の `bin/cake search_index reconstruct`（5.4.2〜）はコントローラを通らないので、上のイベントが発火しない**。CLI で作り直すと独自のテーブルの行は消えたままになる。CLI を使う手順では、続けて `rebuildSearchIndexes()` を呼ぶコマンドを流すか、管理画面のボタンで作り直す
 - 確かめ方: 管理画面の「検索インデックス」で、タイプで絞り込んだ件数が、そのテーブルの一覧の件数と同じになること。追加・名前の変更・削除で行が1行のまま追従すること

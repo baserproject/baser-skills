@@ -133,8 +133,8 @@ license: MIT
 ### F-24. `View::$pageTitle` は5系に無く、未定義プロパティが「ヘルパー名」として解決されて500になる
 - 検出: `Missing Helper` の本文に **`BaserCore.pageTitleHelper` could not be found** と出る。「そんなヘルパーは書いていない」ので原因を見失いやすいが、**`$this->pageTitle` / `$this->_View->pageTitle` を読んだ結果**である（`View::__get()` が未定義プロパティをヘルパーとして解決しにいくため、プロパティ名 + `Helper` という存在しないクラスを探して落ちる）。
 - 検出コマンド: `grep -rn '\$this->pageTitle\|->_View->pageTitle' templates/ src/`
-- 変換: 取得は `$this->BcBaser->getTitle()`、設定は `$this->BcBaser->setTitle(...)`。
-- **★`BcAddonMigrator` はコントローラ内の `$this->pageTitle` しか変換しない**ため、テンプレート・レイアウト・テーマ Helper に必ず残る。移行直後に全件 grep して潰すこと。
+- 変換: 取得は `$this->BcBaser->getContentsTitle()`（`getTitle()` はパンくずとサイト名をつないだ文字列を返すので、`$this->pageTitle` の代わりにならない）、設定は `$this->BcBaser->setTitle(...)`。
+- `BcAddonMigrator` 5.2.1 からはテンプレート・レイアウト・ヘルパーの `$this->pageTitle` も変換される。`->_View->pageTitle` は変換されず、5.2.0 で変換したテーマには両方残るので、上の grep で確かめる。
 
 ### F-25. `BcPageHelper::content()` は5系に無い → `echo $page->contents`
 - 検出: `Call to undefined method BaserCore\View\Helper\BcPageHelper::content()`。4系の固定ページテンプレート（`Pages/*.php`）はほぼ全てこれで本文を出力している。
@@ -192,10 +192,10 @@ license: MIT
 ### F-33. サブサイトの管理画面で CKEditor が出ない（ブログの「概要」欄などが、ただの入力欄のまま）
 - 症状: 別名（エイリアス）のあるサブサイト（例 別名 `blog`）のブログ記事の編集画面で、「概要」欄が CKEditor にならない。ブラウザのコンソールに `Uncaught TypeError: e.themeEditorCsses.map is not a function`（`jquery.bcCkeditor.js`）と、続けて `$.bcCkeditor.editor.editor_content is undefined` が出る。メインサイト（別名なし）では起きない。4系では起きていなかった。
 - 条件: そのサイトのテーマに、テーマ直下の `webroot/css/editor.css` だけがあり、別名用の `webroot/css/<別名>/editor.css` が無い。4系のテーマは `css/editor.css` だけを持つことが多いので、移行するとそのまま当てはまる。
-- 原因: **5系のコアの不具合**（5.0 から。5.4.2・`5.4.x` の最新でも同じ）。`BcCkeditorHelper::getThemeEditorCsses()` は「別名用」「テーマ直下」の2つを候補にし、ファイルが無い候補を `unset()` で消すが、添字を詰めない。1つ目だけが消えると `[1 => '…/css/editor.css']` になり、JSON にするとオブジェクト（`{"1": "…"}`）になって、JS 側の `.map()` で止まる。4系は PHP で順に見て、見つかった1つを `contentsCss` に書いていたので起きなかった。
+- 原因: **5系のコアの不具合**（5.0 から 5.4.2 まで。5.4.3 で直った。baserproject/basercms #4636）。`BcCkeditorHelper::getThemeEditorCsses()` は「別名用」「テーマ直下」の2つを候補にし、ファイルが無い候補を `unset()` で消すが、添字を詰めない。1つ目だけが消えると `[1 => '…/css/editor.css']` になり、JSON にするとオブジェクト（`{"1": "…"}`）になって、JS 側の `.map()` で止まる。4系は PHP で順に見て、見つかった1つを `contentsCss` に書いていたので起きなかった。
 - 直し方:
-  - コアの修正（`return array_values($themeEditorCsses);`）を上流に出し、取り込まれるまでは `vendor/` のパッチとして当てる。
-  - コアに手を入れずに逃げるなら、テーマに別名用の `webroot/css/<別名>/editor.css` を置く（中身はテーマ直下の `editor.css` と同じでよい）。候補が2つとも残るので、添字が飛ばない。
+  - 5.4.3 以降に上げる。
+  - 5.4.2 以前に留まるなら、テーマに別名用の `webroot/css/<別名>/editor.css` を置く（中身はテーマ直下の `editor.css` と同じでよい）。候補が2つとも残るので、添字が飛ばない。
 - 検出: 別名のあるサイトごとに、テーマの `webroot/css/editor.css` と `webroot/css/<別名>/editor.css` の有無を見る。前者だけがあれば当てはまる。画面では、そのサイトのブログ記事か固定ページの編集画面を開き、コンソールのエラーを見る。全件突合（公開側の HTML の比較）でも、管理画面の巡回（HTTP の状態だけを見る）でも見つからない。
 ### F-34. 管理画面の BurgerEditor の編集画面に、公開側の本文のデザインが当たらない
 - 症状: 公開側では見出しの線・表の区切り・フォントが出ているのに、管理画面の BurgerEditor の編集画面では、本文がブラウザの標準の見た目（明朝体・線なし）になる。4系でも同じことが多い（4系の BurgerEditor も、編集画面にはテーマの `bge_style.css` しか読まない）。
@@ -213,6 +213,7 @@ license: MIT
   - ブロックの型の版（`data-bgt-ver`）が、5系に同梱の型より古い。4系の BurgerEditor の型（例 画像 2.11.0）は、5系同梱（例 画像 2.24.0）では古い扱いになるので、移行で新しく出る。
   - 本文の一番上の階層に、BurgerEditor で作っていない HTML（`p`・`h3`・`div` の直書き）がある。こちらは4系のころからの作り。
 - 「アップデートする」を押すと: 編集画面の中でブロックを新しい型に書き換える。保存するまで公開側は変わらない。実例（画像ブロック）では、保存すると HTML は `data-bgt-ver`・字下げ・画像に空の `loading=""`・`decoding=""` が付くだけで、公開側の見た目は変わらなかった（画像以外の型は、型ごとに確かめる）。
+- **5.4.3 までは、画像ブロックをアップデートした本文を管理者以外のユーザーが保存できない**（`本稿欄でスクリプトの入力は許可されていません。`。空の `loading=""`・`decoding=""` が入力チェックに当たる。管理者が一度保存したページも、その後は管理者以外が保存できない）。5.4.4（未リリース）で直る（baserproject/basercms #4802）。それまでは、管理者以外が編集するページでは「アップデートする」を押さない。
 - 対応: SQL で `data-bgt-ver` の数字だけを上げない（型ごとの中身の書き換えが行われず、警告も消えるので気付けなくなる）。編集する人がそのページを直すときに押す運用にするか、まとめるならブラウザを自動で動かして押して保存する（更新日時が変わるので、要るなら後で戻す）。BurgerEditor で作っていない HTML のページは、押す前に見た目を確かめる。
 - 件数の数え方: 本文の `data-bgt="<型>"` と `data-bgt-ver` を、プラグインの `Addon/type/<型>/version.php` の版と比べる。
 
@@ -221,21 +222,23 @@ license: MIT
 - 原因: 5系同梱の `bge_style_default.css`（npm の `@burger-editor/css` をそのまま写したもの）は、ブロックの余白を詳細度0の `:where([data-bgb])` と `rem` で書いている。
   - テーマのリセット（`div, p, … { margin: 0; … }`）は詳細度 0,0,1 なので、読み込みの順に関係なく勝って、余白・枠・背景が消える。4系は `[data-bgb]`（0,1,0）で勝てていた。
   - `html { font-size: 62.5% }` のテーマでは、`1.5rem` が 15px になり、4系（本文の大きさの `1.5em`）より狭い。
-- 直し方: テーマの `webroot/css/bge_style.css` で、属性セレクタと `em` で書き直す（コアのファイルは BurgerEditor を上げると上書きされるので触らない）。
+- 直し方（BurgerEditor の開発元が案内している方法。baserproject/basercms #4526 で確認済み）。次の2つを合わせて使う。コアのファイルは BurgerEditor を上げると上書きされるので触らない。
+  1. テーマのリセットの CSS を `@layer` で囲む。レイヤーの外にある `bge_style_default.css` が常に勝つので、余白・枠・背景に加え、高さが0になって見えなくなる YouTube・トリミング画像のブロックも直る。テーマのほかのルールは囲まない。
+  2. 余白の値を `em` で上書きする。`bge_style_default.css` より後に読み込まれる CSS に書く必要があるので、テーマの `webroot/css/bge_style.css` に書く。
 
 ```css
+/* テーマのリセット */
+@layer reset {
+  div, p, ul { margin: 0; padding: 0; }
+}
+
+/* テーマの webroot/css/bge_style.css */
 :root {
   --bge-options-margin-small: 1em;
   --bge-options-margin-normal: 1.5em;
   --bge-options-margin-large: 4em;
 }
-[data-bgb] {
-  margin-block-end: var(--bge-options-margin, 1.5em);
-  padding: var(--bge-options-padding, 0);
-  border: var(--bge-options-border, none);
-  background-color: var(--bge-options-bgcolor, transparent);
-}
 ```
 
-- 上流: baserproject/basercms #4526（直し先は BurgerEditor 本体の CSS になるため、テーマ側で直すのが現実的）。
+- `:where()` は、サイトの CSS から上書きしやすくするための意図した作りなので、コア側では変わらない（#4526 は対処方法が示されてクローズ）。
 

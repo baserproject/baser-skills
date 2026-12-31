@@ -1,6 +1,6 @@
 ---
 name: basercms4-to-5-upgrade
-description: 'baserCMS 4 (CakePHP 2ベース) のコード・サイトを baserCMS 5 (CakePHP 5ベース) へアップグレード／移行する際に AIエージェントが遵守すべきルールとパターン集。「baserCMS 4 から 5 へ移行」「4系を5系にアップグレード」「BcDbMigrator でデータ移行」「BcAddonMigrator でテーマ／プラグイン変換」「CakePHP 2 → CakePHP 5 への書き換え」「admin_ プレフィックスメソッドの Controller/Admin への移動」「config/setting.php・config.php の return 配列化」「init.php 廃止と PluginClass 作成」「migration_snapshot 生成」「site_configs theme → sites theme」「移行の標準フロー／工程の順序」「プラグインを DB で直接有効化」「テーマを DB で直接適用」「request->data／query／params の getter 化」「File/Folder クラス廃止」「ClassRegistry → TableRegistry」「FrozenTime → DateTime」「FixtureManager → FixtureFactory」等、4→5 アップグレード作業全般で参照する。プラグイン内部コード（Controller/Table/Entity/View/Helper/フォーム/Vue・JS）の具体的な書き換えパターンは basercms-plugin-4-to-5-upgrade、テーマ（templates 中心）の移行は basercms-theme-4-to-5-upgrade、5.2→5.3 のプラグイン移行は basercms-plugin-5x-update、CakePHP本体起因は cakephp-migration、PHP本体起因は php-migration、テスト実行は basercms-unittest スキルを参照。移行先である5系での正しい書き方（開発の正本）は basercms5-plugin-development / basercms5-theme-development を参照。'
+description: 'baserCMS 4 (CakePHP 2ベース) のコード・サイトを baserCMS 5 (CakePHP 5ベース) へアップグレード／移行する際に AIエージェントが遵守すべきルールとパターン集。「baserCMS 4 から 5 へ移行」「4系を5系にアップグレード」「BcDbMigrator でデータ移行」「baserCMS 5.4 で BcDbMigrator / BcAddonMigrator が動かない」「isValidSchemaFile がメソッド付きスキーマを拒否」「ゼロ日付 0000-00-00 が MySQL 8 で投入できない」「blog_posts の (blog_content_id, no) 重複」「setting.php が return 配列にならない」「移行後に運営者のメニューや権限が4系と違う（コンテンツ管理が出ない）」「管理者以外だと管理画面が極端に遅い」「公開前に別のホスト名で新旧を見比べたい（SITE_URL）」「移行後にコアを版上げする（修正版・系をまたぐとき）」「移行後にエディタが CKEditor になった（4系は BurgerEditor）」「メールフォームの受信内容が空で保存される（受信テーブルの列が項目と合わない）」「プレフィックスありの環境でユーザーを保存すると Could not describe columns on oauth2_access_tokens」「ゴミ箱から元に戻すと元のフォルダ・公開状態に戻らない」「BcAddonMigrator でテーマ／プラグイン変換」「CakePHP 2 → CakePHP 5 への書き換え」「admin_ プレフィックスメソッドの Controller/Admin への移動」「config/setting.php・config.php の return 配列化」「init.php 廃止と PluginClass 作成」「migration_snapshot 生成」「site_configs theme → sites theme」「移行の標準フロー／工程の順序」「プラグインを DB で直接有効化」「テーマを DB で直接適用」「request->data／query／params の getter 化」「File/Folder クラス廃止」「ClassRegistry → TableRegistry」「FrozenTime → DateTime」「FixtureManager → FixtureFactory」等、4→5 アップグレード作業全般で参照する。プラグイン内部コード（Controller/Table/Entity/View/Helper/フォーム/Vue・JS）の具体的な書き換えパターンは basercms-plugin-4-to-5-upgrade、テーマ（templates 中心）の移行は basercms-theme-4-to-5-upgrade、5.2→5.3 のプラグイン移行は basercms-plugin-5x-update、CakePHP本体起因は cakephp-migration、PHP本体起因は php-migration、テスト実行は basercms-unittest スキルを参照。移行先である5系での正しい書き方（開発の正本）は basercms5-plugin-development / basercms5-theme-development を参照。'
 license: MIT
 ---
 
@@ -122,6 +122,8 @@ bin/cake install [設置URL（例：https://localhost/v5/）] [管理者メー�
 
 ログインURLは、`https://localhost/v5/baser/admin/baser-core/users/login` のような形となります。
 
+- **[公開前に別のホスト名で新旧を見比べるなら、`SITE_URL` もそのホスト名にする]** 管理画面は `config/.env` の `SITE_URL` のホストへ強制的に転送される。新サーバを `dev.example.com` のような確認用のホスト名で見る間に `SITE_URL` を本番のホスト名（`https://example.com/`）にしておくと、確認用のホスト名でログインしようとしても**本番（旧サーバ）へ飛ばされる**。公開前は `SITE_URL` を確認用のホスト名にし、公開の作業で本番のホスト名へ戻して `bin/cake cache clear_all`（確認用のホスト名は本番への 301 にしてから片付ける）。`/etc/hosts` で本番のホスト名を新サーバへ向けるやり方は、同じ URL で新旧を同時に開けないので見比べに向かない
+
 - **[重要・サブディレクトリ設置時の SITE_URL はサブディレクトリ込みにする＋変更後は必ずキャッシュ全消去]** サブディレクトリ設置では `config/.env` の `SITE_URL` は**サブディレクトリを含むフルURL**（例 `https://localhost/v5/`）が**正しい**。ここを**ドメインルート（`https://localhost/`）に変えてはいけない**——一見 `/v5/v5` 二重化が消えるように見えるが、代わりに**管理ログインが自分自身へ 302 する無限ループ**になる（loginUrl とリクエストパスが食い違い、ログインページが「保護対象」と誤判定されるため）。
   - **管理画面が `/v5/v5` 二重化(404) や リダイレクトループになったときの真因は、多くが「`.env`（特に SITE_URL）を変更した後のキャッシュ残り」**。baserCMS はルート/URLをキャッシュするため、`.env` を変えたら必ず **`bin/cake cache clear_all`** を実行する。SITE_URL を正しい `https://host/v5/` に戻し、キャッシュを消せば解消する（実証済み）。
   - **[検証はコンテナ内 curl でなく実ブラウザで]** `nginx-proxy` 配下では、コンテナ内から `curl https://localhost/...` を叩いても **`X-Forwarded-Proto` 等のプロキシヘッダが付かず、実ブラウザと違うリダイレクト挙動**を示す（SSL/正規化リダイレクトの判定がズレる）。管理リダイレクトの生死は**必ずプロキシ経由の実ブラウザ**で確認する。コンテナ内 curl の 302/二重化を鵜呑みにして「サブディレクトリの根本バグ」と誤診しない。
@@ -140,24 +142,29 @@ bin/cake install [設置URL（例：https://localhost/v5/）] [管理者メー�
         *   **[重要・PHPバージョンとの順序]** v4 バックアップ作成には **v4 管理画面が動く PHP** が要る。v5 のために先にコンテナを PHP 8.1 へ上げると、サポート外の v4 管理が不調になり得る。**バックアップは PHP を上げる前に取る**か、既に上げてしまったら**一時的に v4 サポート版（例 php7.4）へ戻して**バックアップを取り、再度 8.1 へ戻す（v4 と v5 は必要 PHP が違うため同時稼働はできない）。
         *   **[重要・v4 管理URLは決め打ちしない]** 管理ログインが `/admin` で 404 になるサイトは**管理プレフィックスを変更している**（`app/Config/core.php` の `Configure::write('Routing.prefixes', ...)`。例 `cmsadmin` → `/cmsadmin/users/login`、データメンテナンスは `/cmsadmin/tools/maintenance`）。**404 を安易に「PHP切替で壊れた」と誤診しない**——まず `Routing.prefixes` を確認する。
     2.  **ツール準備 (v5)**: `BcDbMigrator` を配置する。**取得は composer でも GitHub でも可**（旧記載の「composer 不可」「plugins/ 必須」は誤り＝composer 取得可・**vendor 配下でも baserCMS は認識する**）:
-        *   **(a) composer**: packagist に `baserproject/bc-db-migrator` が公開されており `composer require baserproject/bc-db-migrator:^5.2` で取得できる。ただしこのパッケージの `composer.json` に autoload 定義が無いため、cakephp plugin-installer が `Unable to get primary namespace` で `config/plugins.php` への**自動登録に失敗する**（＝ダウンロード自体は成功）。確実に使うなら、取得済みファイルを `plugins/BcDbMigrator` にコピーして下記の DB 有効化を行う（composer からは `composer remove` して composer.json をクリーンに保つとよい）。
-        *   **(b) GitHub**: `git clone --branch 5.2.0 https://github.com/baserproject/BcDbMigrator.git plugins/BcDbMigrator`（clone 後 `.git` を除去してサブモジュール化を回避）。※Auto mode では外部リポジトリ取得が分類器にブロックされることがあるので、ユーザーに取得元を提示して承認を得る。
+        *   **(a) composer**（2027-01-01時点の最新リリース5.2.1には、下の「開発ブランチを使う」の修正が入っていないので、(b)を勧める）: packagist に `baserproject/bc-db-migrator` が公開されており `composer require baserproject/bc-db-migrator:^5.2` で取得できる。ただしこのパッケージの `composer.json` に autoload 定義が無いため、cakephp plugin-installer が `Unable to get primary namespace` で `config/plugins.php` への**自動登録に失敗する**（＝ダウンロード自体は成功）。確実に使うなら、取得済みファイルを `plugins/BcDbMigrator` にコピーして下記の DB 有効化を行う（composer からは `composer remove` して composer.json をクリーンに保つとよい）。
+        *   **(b) GitHub**: `git clone --branch 5.2.x https://github.com/baserproject/BcDbMigrator.git plugins/BcDbMigrator`（clone 後 `.git` を除去してサブモジュール化を回避）。※Auto mode では外部リポジトリ取得が分類器にブロックされることがあるので、ユーザーに取得元を提示して承認を得る。
         **有効化は2通り**:
         *   **(推奨・低摩擦) DB レコードで有効化**: `BcDbMigrator` は**インストールスクリプト（マイグレーション）を持たない**ため、`plugins` テーブルに1行 INSERT すれば有効化できる（`name='BcDbMigrator', title='BcDbMigrator', version='5.2.0', status=1, db_init=1, priority=<末尾+1>, created/modified=NOW()`）。ブラウザ操作不要。有効化後 `bin/cake` にコマンドが出る。
         *   (代替) 管理画面のプラグイン管理からインストール。※`cake plugin load`／`config/plugins.php` 直接編集は不可（ルーティング不整合でクラッシュ要因）。
     3.  **変換実行（CLI 対応・5.2.0 以降）**: **BcDbMigrator 5.2.0 で CLI 実行に対応**した（旧版はブラウザ専用）。`docker exec <container> bash -lc 'cd v5 && bin/cake bc_db_migrator tmp/<v4バックアップ>.zip'` を実行すると、変換済み zip が `v5/tmp/baserbackup_<v5version>_<日時>.zip` に出力される（アップロード/ダウンロードの往復が不要。エラー時もアシスタントが反復できる）。変換は一時接続（`bcOldDbMigrator`/`bcNewDbMigrator`・接頭辞付き一時テーブル）で行われ**ライブ DB は変更しない**（出力は zip のみ）。
-        *   **[重要・baser-core 5.2.5 との非互換パッチ]** BcDbMigrator 5.2.0 の変換は旧スキーマPHPを `extends \BaserCore\Database\Schema\BcSchema`（**FQN**）に置換するが、baser-core 5.2.5 の `BcDatabaseService::isValidSchemaFile()` は AST で **extends が短縮名 `BcSchema` の完全一致**であることを要求するため、`無効なスキーマファイル: BcSchema を継承し、drop/create メソッドをオーバーライドしてはいけません` で全滅する（CLI/ブラウザ共通の Component 経路）。**対処**: `plugins/BcDbMigrator/src/Controller/Component/BcDbMigratorComponent.php` の `_createTableBySchema()` 内、`extends CakeSchema` を FQN でなく短縮名に置換し `use` 文を足す:
-            ```php
-            $contents = preg_replace('/extends CakeSchema/', 'extends BcSchema', $contents);
-            $contents = str_replace('<?php', "<?php\nuse BaserCore\\Database\\Schema\\BcSchema;", $contents);
-            ```
-            （本家 BcDbMigrator 未対応のためのローカルパッチ。**根本原因は baser-core 側**＝`isValidSchemaFile()` が短縮名の完全一致のみ許可し FQN を弾く点。これを FQN も受理するよう緩和する修正を baserproject/basercms へ **PR #4438（5.3.x 宛）で提出済み**。マージ・リリースまでは本ローカルパッチ（BcDbMigrator 側で短縮名に置換）が必要。5.3 以降ではパッチ不要になる見込み。）
-    4.  **復元 (v5)**: baserCMS 5 管理画面「データメンテナンス」で変換後 zip を復元（**復元CLIは無くブラウザ専用**）。**この工程はプラグイン棚卸し/変換の後**に行う（下記「プラグイン」注意点）。
+        *   **baserCMS 5.4 では BcDbMigrator 5.2.1 以降を使う**: 5.2.0 は、5.4 の `BcDatabaseService::isValidSchemaFile()`（メソッドを持つスキーマクラスを拒否する）に当たり、最初のテーブル生成で `無効なスキーマファイル: …` になって止まる。5.2.1 で直ったので、手でパッチを当てる必要は無い
+        *   **ゼロ日付（`0000-00-00`）**: MySQL 8 には投入できず、`Incorrect datetime value: '-0001-11-30 00:00:00'` で止まる。BcDbMigrator 5.2.1 以降は、CSV を読み込む前に空（NULL）へ置き換えるので、対処は要らない
+        *   **[重要・5系のユニーク制約に4系データが違反することがある（実証済み）]** 5系 `blog_posts` は `(blog_content_id, no)` にユニーク制約があるが4系には無い。**過去に初期サンプル記事を読み込んだ形跡のあるサイトでは重複が残っており**、変換が `Duplicate entry '1-1' for key 'blog_content_id'` で止まる。
+            *   調べ方: バックアップ zip の `plugin/blog_posts.csv` を読み、`(blog_content_id, no)` の重複を数える。
+            *   **対処は「本番DBを触らず、バックアップ zip の CSV から除外して zip を作り直す」**。どちらを残すかはユーザーに確認する。実サイトでは、実記事 id=1/2 と衝突していた2014年混入のサンプル記事 id=787/788 が **本番でも到達不能だった**（`/news/archives/1` は id=1 が表示される）ため、除外して問題なかった。
+        *   **[BcDbMigrator は開発ブランチ（`5.2.x`）の最新を使う。古いもので変換した DB は変換し直す]** 次の不具合は `5.2.x` ブランチで直ったが、最新リリースの 5.2.1（2026-09-24）には入っていない（2027-01-01 時点。新しいリリースが出たら、リリースノートで確かめてそちらを使う）
+            *   エディタが CKEditor になる（4系で BurgerEditor でも。baserproject/BcDbMigrator #45）
+            *   受信内容のテーブル（`mail_message_<ID>`）の列がメールフォームの項目と合わず、送信内容と過去の受信データがその項目だけ空になる（同 #41）。移行先の DB だけ直しても過去の受信データは戻らない
+            *   アクセスルールと「よく使う項目」の URL が一部しか5系に読み替えられない（同 #43・#39）
+        *   **[復元はコマンドでできる（5.4.2 から）]** `bin/cake bc_utility restore_db <zipのパス>`。管理画面の「データメンテナンス」と同じ処理なので、ブラウザを使わずに進められる。5.4.1 までは CLI が無い
+    4.  **復元 (v5)**: baserCMS 5 管理画面「データメンテナンス」で変換後 zip を復元（5.4.2 からは `bin/cake bc_utility restore_db` でもできる。5.4.1 まではブラウザ専用）。**この工程はプラグイン棚卸し/変換の後**に行う（下記「プラグイン」注意点）。
         *   **復元は zip の中身基準で動く（実装確認済み）**: `UtilitiesService::_loadBackup()` は zip 内の全 `*Schema.php` を drop→create し全 CSV を投入するだけで、**`plugins` テーブルの有効/無効は参照しない**。したがって、変換済み zip にスキーマ＋CSV が入っているテーブルは、該当プラグインが無効でも取り込まれる（`unzip -l` で `<Table>Schema.php` の同梱を確認しておく）。
         *   **★復元は `plugins` テーブル自体も zip の内容（=v4 のプラグイン一覧・全行 status=0）で置き換える（実測）**: 復元前に行った有効化レコード（コアの BcBlog/BcMail 等を含む）は**全部消えて無効化される**。**復元後に必ず再有効化する**: コア標準6つ `UPDATE plugins SET status=1 WHERE name IN ('BcBlog','BcMail','BcUploader','BcSearchIndex','BcThemeConfig','BcWidgetArea')` ＋移行対象のうち確認済みのもの（動作確認工程中なら移行対象は 0 のままでよい）。BcDbMigrator/BcAddonMigrator の行も消えるので、引き続き使うなら再 INSERT。実施後 `bin/cake cache clear_all`。
         *   **★`sites` テーブルも同様に上書きされ、テーマ適用が外れる（実測）**: 復元後は全サイト `theme='BcThemeSample'` に戻る（BcDbMigrator 変換の既定値。マルチサイトの各行も v4 から復元される）。フロントを開くと `MissingLayoutException`（探索パスに自作テーマが無い）で気づく。**復元後にテーマを再適用**: `UPDATE sites SET theme='<CamelCaseTheme>' WHERE id=<対象サイト>`＋キャッシュクリア。＝**「復元後の再設定3点セット: plugins 再有効化・sites.theme 再適用・cache clear_all」**として覚える。
         *   **★手動導入したツールプラグイン（BcDbMigrator / BcAddonMigrator 等）も plugins テーブルごと消える**（復元は v4 由来の plugins で上書きするため。実測: 復元後に `bc_addon_migrator` コマンドが `Unknown command` になる）。ツールを再度使う場合は plugins テーブルへ再 INSERT（＋cache clear）してから実行する。
         *   **★マルチサイトは復元後に `site_id` の整合を必ず検証する（実測・不整合あり）**: 復元データはテーブルごとに site_id の変換が食い違うことがある — `contents.site_id` は「v4 の id +1」（5系標準・メイン=1）に変換される一方、**`sites.id` は AUTO_INCREMENT で 2〜 に詰め直され、プラグイン系テーブル（search_indexes 等）の site_id は v4 のまま無変換**。結果、サブサイトの contents が存在しない site_id を指し、サブサイトURL（`/blog/` 等）が**全部 404** になる。検証SQL: `SELECT site_id, COUNT(*) FROM contents GROUP BY site_id` と `SELECT id, alias FROM sites` を突き合わせる。**修正は「5系標準＝contents の付番（v4 +1）」に他を合わせる**: `sites.id` と各テーブルの site_id を降順に UPDATE（衝突回避）し、`ALTER TABLE sites AUTO_INCREMENT=<最大+1>`。site_id カラムを持つテーブルは `information_schema.COLUMNS` で洗い出す。**再復元すると不整合も再発する**ので、統一SQLを控えておき復元のたびに再実行する。
+        *   **★4系のデータに、親（フォルダ）とサイトが食い違うコンテンツが残っていることがある（実証済み）**: 例: 携帯用のサブサイトのフォルダの下にあるページなのに、`site_id` がメインのサイト。4系では目立たず、変換でそのまま写る。5系の管理画面では、そのサイトのツリーで親が見つからず一番上に出て、ページを右クリックして新規作成すると `TypeError: … n.data is undefined`（`jquery.bcTree.js`）で止まる。調べ方: `SELECT c.id, c.title, c.url, c.site_id, p.site_id AS parent_site FROM contents c JOIN contents p ON p.id = c.parent_id WHERE c.site_root = 0 AND c.deleted_date IS NULL AND c.site_id <> p.site_id`（テーブル名にはプレフィックスを付ける）。対処: 復元後の再設定に、`UPDATE contents c JOIN contents p ON p.id = c.parent_id SET c.site_id = p.site_id WHERE c.site_root = 0 AND c.site_id <> p.site_id` と、検索インデックスを合わせる `UPDATE search_indexes s JOIN contents c ON c.id = s.content_id SET s.site_id = c.site_id WHERE s.site_id <> c.site_id` を入れる（移し直しても効くように、名指しせず条件で書く）
         *   **復元前に管理画面が 500 になる場合、(b)変換組プラグインの無効化で回避してよい**: (b)組は boot/描画経路の4系残骸（Event リスナーの `viewVars` 参照等）で管理画面を壊しがち。上記のとおり復元は無効でもテーブルを取り込むので、`UPDATE plugins SET status=0 WHERE name IN (...)`＋キャッシュクリアで管理画面を復旧させてから復元してよい（どのみち動作確認工程では一旦全無効化する）。
 
 3.  **注意点**:
@@ -291,8 +298,9 @@ bin/cake install [設置URL（例：https://localhost/v5/）] [管理者メー�
     *   **`rm -rf` が Bash 権限で拒否される環境では `find <path> -delete` を使う**（例: `find v5/tmp/zip -delete`。ファイル個別は `find v5/tmp -maxdepth 1 -name '<Name>_*.zip' -delete`）。
     *   **注意**: 変換は完全ではありません。必ずコード全体を目視確認し、手動修正を行ってください。
     *   **BcAddonMigrator がやること／やらないこと（実測）**:
-        *   やること: `Controller/Model/View` の `src/` 名前空間化、`admin_` メソッドの `Controller/Admin` 分離、`src/<Name>Plugin.php` の生成（**空クラス** `class <Name>Plugin extends BcPlugin {}`）、`config.php`/`setting.php` の return 配列化。
+        *   やること: `Controller/Model/View` の `src/` 名前空間化、`admin_` メソッドの `Controller/Admin` 分離、`src/<Name>Plugin.php` の生成（**空クラス** `class <Name>Plugin extends BcPlugin {}`）、`config.php`・`setting.php` の return 配列化（`setting.php` は 5.2.1 から）。
         *   やらないこと: **`config/Schema`（4系 CakeSchema）→ `config/Migrations` への変換**（4系 Schema がそのまま残る）、**`config/init.php` の除去**（残骸として残る）、内部コードの5系化（`ClassRegistry`・`$this->data` 等は残存）。
+        *   **★baserCMS 5.4 では BcAddonMigrator 5.2.1 以降を使う**: 5.2.0 は、5.4 の nikic/php-parser 5.x で変換が途中で止まり（`Call to undefined method ParserFactory::create()`）、`setting.php` が配列を return せず有効化の直後に落ち、テンプレートに4系の書き方（`$this->pageTitle`・`fullUrl()`・`$this->Html->url()`・`$this->BcPage->content()`・`params['Content']`）が残って500になる。いずれも 5.2.1 で直ったので、手でパッチを当てる必要は無い。5.2.0 で変換したものは変換し直すか、F-24・F-25（`basercms-theme-4-to-5-upgrade`）の grep で残りを探す
         *   つまり変換直後は「配置と `php -l` は通るが、Migrations 無し・4系残骸あり」が正常な状態。復元運用なら有効化に支障はない（「プラグインの有効化（DB直接・標準）」節参照）。Migrations 生成・残骸掃除・内部5系化は横断チェック工程（フロー15-17）で行う。
 3.  **手動修正**:
     *   **ディレクトリ構成**: コントローラーの `admin_` プレフィックスメソッドは `Controller/Admin` 名前空間へ移動されています。
@@ -416,6 +424,109 @@ v5 標準 `.gitignore` は `/webroot/files/*` を無視する（正しい既定�
 
 ### G-4. v5 のネスト/取り込み
 `git add v5` 時、ネストした `v5/.gitignore` は親リポジトリでもそのまま効く（秘匿 `config/.env`・`app_local.php`・`vendor`・`tmp`・`logs` は自動除外される）。`git add -n`（dry-run）でステージ予定を必ず検証してからコミットする。プラグインを将来「再利用可能な独立リポジトリ」にしたい場合も、まずは親に通常ファイルで取り込み、安定後に `git subtree split` で切り出す段階移行が扱いやすい。
+
+## 移行後のユーザーグループのアクセスルール（運営者など）
+
+**4系と5系で、ルールに当てはまらない画面の扱いが逆。** 4系の `Permission::check()` は既定で許可し、拒否のルールに当てはまったものだけ見られない。5系は管理画面・管理用 API とも `BcPrefixAuth.<prefix>.permissionType = 1`（許可したものだけ見られる）。4系のルールは拒否中心なので、BcDbMigrator でそのまま移すと、管理者以外（運営者など）は**コンテンツ管理・アップロード・独自プラグインの管理画面などが開けなくなる**（ダッシュボードとお問い合わせ程度しか出ない）。
+
+- **BcDbMigrator が読み替えるのは URL だけ。** `5.2.x` ブランチの最新なら、コアの画面と、移行先に同じ名前のプラグインがある画面の URL は5系の形になる（読み替えられなかったものは `migrate_db` のログに出る。5.2.1 までは `/admin/users*` のような書き方やプラグインの画面が4系のまま残る）。それでも4系のルールは拒否中心なので、許可が足りないのは変わらない。アクセスルールグループも1つしかできない
+- **4系のルールを写さず、5系の標準で作り直すのを標準とする**（公開後も5系で運用するため）。スクリプトの雛形は [`references/permissions-after-migration.md`](references/permissions-after-migration.md) の 1。`permissionType` を 2 にして4系の動きに合わせる案は、設定ファイルと DB に分かれ、5系の画面・説明と動きが食い違い、後から入れたプラグインの管理画面が開いてしまうので採らない
+  1. 復元の後に `PermissionGroupsService::rebuildByUserGroup(<グループID>)` を流す（管理画面の「アクセスルールグループ」の再構築と同じ処理。各プラグインの `config/permission.php` の標準が入る）。CLI 用のコマンドは無いので、`App\Application` を `bootstrap()`・`pluginBootstrap()` し、`BcContainer::set($app->getContainer())` してからサービスを呼ぶ小さなスクリプトにする
+  2. **`config/permission.php` を持たないプラグイン（独自プラグイン・第三者プラグイン・移行ツールなど）の扱いは、コアの版で違う。**
+     - **5.4.1 まで**: 作り直すと「フルアクセス」になる。管理者以外に使わせないもの（BcDbMigrator・BcAddonMigrator・BcMcp・静的書き出しなど）は、そのプラグインのアクセスルールグループのルールを `auth = 0` にする
+     - **5.4.2 から**: 作り直してもルールが1件も作られない（管理者だけが使える。`PermissionGroupsService::build()` の `$allowAllWithoutDefinition` の既定が `false`）。管理者以外に使わせるプラグインだけ、`build(<グループID>, '<プラグイン名>', true)` でフルアクセスを作る。5.4.1 のつもりの「拒否にする」だけのスクリプトのままだと、独自プラグインの管理画面が開けなくなる（判定の確認で気付ける）
+  3. **5系の判定処理で確かめる。** `PermissionsService::check($url, [<グループID>])` に、見られるはずの URL と見られないはずの URL を渡す。**CLI ではルーティングを読み込まないと URL の解析に失敗し、判定がすべて「許可」になる**（`$app->routes(Router::createRouteBuilder('/'))` と `$app->pluginRoutes()` を先に呼ぶ）
+- お気に入り（bc-favorite）は管理画面のページが無く、管理用 API（`/baser/api/admin/bc-favorite/favorites/*.json`）だけで動く。4系の「よく使う項目」（`/admin/favorites/*`）の許可を URL だけ5系にしても API には当たらず、**お気に入りのデータは移っているのに一覧が空**になる（データが移っていないように見える）
+- 4系でも、先頭に `/admin/*` の拒否を置き、使う画面だけ許可する作り（許可リスト型）のサイトがある。この場合も5系の標準で作り直し、4系で許可していたプラグインに 2 のフルアクセスを作る。4系で丸ごと許可していたコアの機能（例 `/admin/mail/*`）は、5系の標準で拒否になっているルール（メールフィールド管理など）を許可に変えると4系と同じになる
+- 仕上げは、そのグループの実際のアカウントで管理画面のメニューと各画面を開く（管理画面の巡回は admins で行うので、権限の確認にはならない）
+- コアの版によって `permission.php` の初期値が変わることがある（例 5.4.2 でメールフィールド管理が「許可しない」に）。作り直した結果はその版の標準になる
+
+## 移行後の性能: 管理者以外で管理画面が極端に遅い
+
+**症状**: 管理者だと速いのに、運営者などで管理画面（特に記事が多いブログの記事一覧）が数秒〜数十秒かかる。開発者ツールではページ本体の「受信」が長い（サーバがページを作りながら送っている）。DB が遅いサーバほどひどい。
+
+**5.4.3 で直った**（baserproject/basercms #4638）。5.4.3 以降に上げるのがいちばん簡単で、以下は 5.4.2 以前に留まるときだけ使う。
+
+**原因**（5.4.2 までのコア `PermissionsService::check()`）: 管理者は判定の最初で全許可として抜けるが、それ以外は画面のメニュー・一覧の各行のボタンごとに判定が走り、判定のたびに次をやり直す。
+- **公開側の URL の解析**（一覧の各行の公開ページへのリンク、`javascript:void(0)` など）: `Router::parseRequest()` が URL に当たるコンテンツを DB から大量に探す。公開側の認証は無効（`BcPrefixAuth.Front.disabled`）なので結果は必ず許可なのに、行の数だけ問い合わせが増える
+- ルールの URL を判定のたびに正規表現へ組み立て直す（ルール数百件 × 判定の回数）
+- 判定のたびにユーザーグループをユーザー全員ごと DB から読む（`UserGroupsService::get()` の `contain: ['Users']`）
+
+**進め方**（雛形と確かめ方は [`references/permissions-after-migration.md`](references/permissions-after-migration.md) の 2）
+1. コアが 5.4.3 以降なら何もしない
+2. 5.4.2 以前なら、`PermissionsService` を継承したクラスをサイトのプラグインに置き、プラグインの `services()` で `$container->extend(PermissionsServiceInterface::class)->setConcrete(...)` と差し替える（コアは触らない）
+   - 公開側の URL（管理画面・管理 API 以外）は、公開側の認証が無効なら解析せずに許可を返す（`addCheck()` で足された拒否は守る）
+   - 組み立てた正規表現・判定の結果・判定の中で読むユーザーグループを、1回のリクエストの間だけ static に控える（ユーザーグループは `getService()` を上書きし、`UserGroupsServiceInterface` のときだけ控える包みを返す。サービスそのものは差し替えない）
+   - アクセスルールを書き換えるメソッド（`create`・`update`・`delete`・`copy`・`publish`・`unpublish`・`batch`・`addCheck`）では控えを捨てる
+3. 判定の結果が元と1件も違わないこと、遅かった画面が速くなったことを確かめる
+4. コアに同じ改善が入った版に上げたら、**上げるのと同時に**差し替えを外す。差し替えたままだと、コアの変わったメソッドと合わず致命的なエラーになる（全ページで警告。この改善は 5.4.3 で入った）
+
+**例**: 記事50件の一覧で、1回の表示に約11,500回の問い合わせ（手元 7.3 秒、DB の遅いサーバで 36 秒）→ 差し替えて 0.36 秒（同 0.54 秒）。判定の結果は元と1件も違わなかった。
+
+## 移行後にコアを上げる（5系の版上げ）
+
+移行した後も、baserCMS のコアは版上げ（セキュリティの修正版など）が続く。どの版に上げるときも、手順は同じ。
+
+```bash
+composer update "baserproject/*" --with-dependencies
+bin/cake update
+bin/cake cache clear_all
+composer audit
+```
+
+- **2027-01-01 時点では、上の手順のままだと `composer update` が断られる**（5.4.2 の配布パッケージから 5.4.3 へ上げる場合で確認）（`laminas/laminas-diactoros` が PHP 8.2 以上を求めるのに、`composer.json` の `config.platform.php` が `8.1` のため）
+  - サーバの PHP が 8.2 以上なら、`composer config platform.php 8.2` を先に流すと通る（依存の解決までを Composer 2.10.3 の `--dry-run` で確認）。PHP 8.1 のサーバでは使わない
+  - `--with-all-dependencies`（`-W`）は付けない。`symfony/psr-http-message-bridge ~2.3.1` が入れられず断られる
+  - 管理画面からのアップデートも同じ理由で失敗する。コアの修正は baserproject/basercms #4947・#4951（どちらも未マージ）
+- 先に DB を控える。`composer.json` の `baserproject/baser-core` を `<新しい版>` に直してから流す
+- **先にリリースノートを読む**（`gh release view <新しい版> -R baserproject/basercms`）。見ておくもの:
+  - 上げ方の注意（系をまたぐときに、経由する版があるか）
+  - アクセスルールなどの初期値の変更（移行の作業で作り直すものに効く）
+  - キャッシュの仕組みの変更（DB を入れ替えたら、キャッシュを消す必要があるか）
+- **`composer audit` で依存の依存に脆弱性が出たら、そのパッケージだけ上げる**（`composer update <パッケージ名>`）
+- 配布先へは、手元で上げた DB を丸ごと入れるなら、配布先で `bin/cake update` を流す必要は無い
+- 新しい版にマイグレーションがあるとき、配布先で `bin/cake update` の前に `migrations mark_migrated` を流さない（まだ流していないマイグレーションも流したことになる）
+
+| 版上げの種類 | 気をつけること |
+|---|---|
+| 修正版（例 5.4.1 → 5.4.2） | 上の手順のまま。リリースノートの初期値・キャッシュの変更だけ見る |
+| 系をまたぐ（例 5.3 → 5.4） | リリースノートで、経由する版を確かめる。プラグイン側の対応は `basercms-plugin-5x-update` |
+
+**例: 5.4.1 → 5.4.2 のとき**
+- `composer audit` で `symfony/http-foundation` 6.4.44 に脆弱性 → 6.4.50 に上げて0件に
+- メールフィールド管理のアクセスルールの初期値が「許可しない」に変わった（作り直すとその版の標準になる）
+- テーブル構造のキャッシュが有効になった（DB を入れ替えたらキャッシュを消す）
+
+## 移行の後に気をつける 5.4 系の不具合
+
+5.4.3 までに残っているもの。**「直るバージョン」以降を使っているなら、その行は気にしなくてよい**（5.4.4 は 2027-01-01 時点で未リリース。リリースされたら、直った行をこの表から消す）。
+
+| 症状 | 原因 | 回避 | 直るバージョン |
+|---|---|---|---|
+| テーブル名にプレフィックスがある環境で、ユーザーを追加・保存すると `Could not describe columns on oauth2_access_tokens` | BcMcp の Table クラス（`Oauth2AccessTokensTable` ほか3つ）が `AppTable` を継承しておらず、プレフィックスを付けない。BcMcp はユーザーの保存のたびにこのテーブルを使う（issue #4675） | BcMcp を使わないなら無効にする（復元後の再設定でも有効にしない） | 5.4.4（baserproject/basercms #4676、マージ済み） |
+| ゴミ箱から「元に戻す」と、元のフォルダではなくサイト直下に、非公開で戻る。URL も変わる。フォルダを戻しても、中のページはゴミ箱に残る | ゴミ箱に入れるときに、元の親フォルダと公開状態を控えていない（issue #4532） | 戻したあと、手でフォルダへ移して公開し直す。運用する人に伝えておく | 未定（baserproject/basercms #4677、レビュー中） |
+| コンテンツ管理で固定ページなどを「コピー」すると「コピーに失敗しました。(400) 入力エラーです。」。SEO の設定があり OGP 画像が空のページで起きる（BcDbMigrator は4系のキーワード・説明文から SEO の設定を作るので、移行したページはほぼ全部） | BcSeo の `SeoMetasTable::validationDefault()` が、ファイルの項目（`og_image`）に空を許す指定をしていない。コピーでは元の値（NULL）がそのまま渡り、`_empty` で弾かれる（issue #4686） | サイトのプラグインの `bootstrap()` で同じ指定を足す（下の例）。コアのファイルには触らない。直った版に上げたら外す | 5.4.4（baserproject/basercms #4689、マージ済み） |
+| ゴミ箱の「元に戻す」で、コンソールに `TypeError: o.always is not a function`。元に戻す処理は成功する | `jquery.bcTree.js` の `returnContent()` が `$form.submit()` の戻り値を返し、`jquery.bcToken.js` が Ajax の結果とみなして `.always()` を呼ぶ（issue #4685） | 害は無いので無視してよい（テストの記録で JS のエラーとして出るので、理由を控えておく） | 5.4.4（baserproject/basercms #4688、マージ済み） |
+| ブログのコメント一覧で、削除のアイコン（ゴミ箱の形）の表示名が「非公開」。押すと削除の確認が出て削除される | `BlogComments/index_row.php` の削除の `title` が「非公開」のまま（issue #4684） | 運用する人に「ゴミ箱の形は削除」と伝えておく | 5.4.4（baserproject/basercms #4687、マージ済み） |
+
+コピーの回避の例（サイトのプラグインの `src/<プラグイン名>Plugin.php`。CakePHP の `Model.buildValidator` を全体のイベントで受ける。baserCMS のモデルのイベントには、バリデーションを組み立てるところは無い）:
+
+```php
+public function bootstrap(PluginApplicationInterface $app): void
+{
+    parent::bootstrap($app);
+    EventManager::instance()->on('Model.buildValidator', function (EventInterface $event, Validator $validator, string $name) {
+        if ($name !== 'default' || !($event->getSubject() instanceof \BcSeo\Model\Table\SeoMetasTable)) {
+            return;
+        }
+        foreach ((array)Configure::read('BcSeo.fields') as $fieldName => $field) {
+            if (($field['type'] ?? '') === 'file') {
+                $validator->allowEmptyFile($fieldName);
+            }
+        }
+    });
+}
+```
 
 ## 注意事項
 

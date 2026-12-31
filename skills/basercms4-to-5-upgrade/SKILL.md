@@ -417,6 +417,11 @@ v5 標準 `.gitignore` は `/webroot/files/*` を無視する（正しい既定�
 ### G-4. v5 のネスト/取り込み
 `git add v5` 時、ネストした `v5/.gitignore` は親リポジトリでもそのまま効く（秘匿 `config/.env`・`app_local.php`・`vendor`・`tmp`・`logs` は自動除外される）。`git add -n`（dry-run）でステージ予定を必ず検証してからコミットする。プラグインを将来「再利用可能な独立リポジトリ」にしたい場合も、まずは親に通常ファイルで取り込み、安定後に `git subtree split` で切り出す段階移行が扱いやすい。
 
+### G-5. Git で反映したサーバに届かない環境固有のファイル（JWT 鍵など）
+`config/.env`・`config/install.php` に加え、**`config/jwt.key`・`config/jwt.pem`（JWT 鍵）も標準 `.gitignore` で除外**されている。Git でステージング・デモ・本番へ反映すると届かず、管理画面の管理 API で `file_get_contents(.../config/jwt.pem): Failed to open stream` の警告が出続ける。
+- **本番（レンタルサーバ）は基本的に SSH 接続できず、扱えるのは FTP・データベース・ブラウザ**という前提のため、配布先で `bin/cake create jwt` を流す手順を前提にしない。SSH でアクセスできない場合は、ローカルの鍵を各環境で共通に使い、FTP でアップロードする → `basercms5-development` の「本番（レンタルサーバ）は SSH 接続できない前提で手順を組む」節。
+- 反映の手順書には、Git で配られないファイル（`.env`・`install.php`・JWT 鍵・`webroot/files/`）を、配布先でどう用意するかまで書いておく。
+
 ## 注意事項
 
 *   コードを提案する際は、必ず **CakePHP 5.0** の公式ドキュメントおよび **baserCMS 5** のソースコード（`vendor/baserproject/` 以下）との整合性を確認してください。

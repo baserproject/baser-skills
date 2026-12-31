@@ -1,6 +1,6 @@
 ---
 name: basercms-security-check
-description: 'baserCMS 5系のプラグイン・テーマ・カスタムコンテンツ・コアを開発・改修したあと、PR を出す前やリリース前に、自分の変更に弱点がないかを点検するときに使う。「セキュリティチェックして」「PR 前にセキュリティを確認」「この変更に脆弱性がないか見て」「アクセスルール（permission.php）は大丈夫か」「API から余計な情報が漏れないか」「権限の抜け道がないか」「XSS・SQL インジェクション・CSRF を確認」等で参照する。外部から届いた脆弱性報告（GHSA・triage）の検証と修正は basercms-security-advisory、テストの実行方法は basercms-unittest、画面の動作確認は basercms-playwright-check を参照。'
+description: 'baserCMS 5系のプラグイン・テーマ・カスタムコンテンツ・コアを開発・改修したあと、PR を出す前やリリース前に、自分の変更に弱点がないかを点検するときに使う。「セキュリティチェックして」「PR 前にセキュリティを確認」「この変更に脆弱性がないか見て」「アクセスルール（permission.php）は大丈夫か」「API から余計な情報が漏れないか」「権限の抜け道がないか」「XSS・SQL インジェクション・CSRF を確認」等で参照する。外部から届いた脆弱性報告（GHSA・triage）の検証と修正は対象外。テストの実行方法は basercms-unittest、画面の動作確認は basercms-playwright-check を参照。'
 license: MIT
 ---
 
@@ -79,10 +79,9 @@ license: MIT
 2. 直しきれない機能を外して出す（外したコードがコミット履歴に残らないようにする）
 3. 非公開の場所で続きを直し、直してから公開する
 
-**すでに公開済みのコードに脆弱性を見つけたとき**は、いまの変更と分ける。公開の場には書かず、利用者へ伝えたうえで `basercms-security-advisory` の流れで扱う。
+**すでに公開済みのコードに脆弱性を見つけたとき**は、いまの変更と分ける。公開の場には書かず、利用者へ伝えたうえで、非公開の脆弱性報告（GitHub のセキュリティアドバイザリなど）として扱う。
 
 ## 関連スキル
 
-- 届いた脆弱性報告への対応: `basercms-security-advisory`
 - テストの実行と書き方: `basercms-unittest`
 - 画面の動作確認: `basercms-playwright-check`

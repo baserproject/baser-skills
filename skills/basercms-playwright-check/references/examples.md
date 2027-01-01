@@ -14,7 +14,7 @@
 
 ```bash
 npm init -y
-npm install --save-dev @playwright/test
+npm install --save-dev --save-exact @playwright/test@1.66.1   # 版は固定する
 npx playwright install chromium   # インストール済みの Chrome を使うなら不要
 ```
 

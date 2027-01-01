@@ -12,8 +12,6 @@ license: MIT
 
 **ブログ記事等にカスタムフィールドを後付けする4系プラグインを5系標準の bc-custom-content へ移行する場合は、本スキルではなく basercms5-custom-content-development を参照する**（bc-custom-content は既存 blog_posts への後付けフィールド追加には使えず、独立したコンテンツ種別として作り直す設計になるため、通常のプラグイン内部コード変換とは別の専用パターン集が必要）。
 
-> **推奨: 移行に着手する前に一度 `basercms5-claude-workflow-setup`（環境セットアップ）を参照し、進め方の環境（設計=superpowers brainstorming／権限整理=permissions-audit／その上での Auto mode／spec・plan をコメントできるドキュメントでレビュー）を整える。提案ベースで、整っていればスキップ。下記「移行の進め方」はその環境の上で回す。**
-
 ## 移行の進め方（最重要・最初にやる順序）
 プラグインの 4→5 移行は、**画面を1枚ずつ場当たりで直す前に、まず横断で全体を片付ける**のが速くて安全。実証済みの推奨順序:
 
@@ -29,7 +27,7 @@ license: MIT
 > **★★[運用原則] 横断作業中に「対応イベント/対応APIが5系に無い」「再設計が要る」等で無理に実装しない判断をしたら、その場でコードに `// TODO baserCMS5移行: <理由>` を残すだけでなく、必ず1の「ファイル状態台帳」にも該当行を追記・更新する**（状態を「見送り(deferred)」にし、理由と代替案の要点を一言添える）。コード内TODOだけだと後で台帳を見ても分からず、逆に台帳だけだとコードを読む人に伝わらない——**両方に書いて初めて「無理な実装をせず記録する」運用が機能する**。判断に迷ったら実装を止めてこの記録に切り替えるのが正しい（無理に動かして壊すより安全）。実例: PopularBlogPost プラグインで、CakePHP5に無い `Model.afterFind`（一覧へのランキング注入）と廃止された `bindModel`（設定の動的結合）を deferred にした際、コードのTODOコメントと `docs/migration/popular-blog-post-file-ledger.md` の両方に理由（対応イベント無し・代替手段）を記録した。
 
 ## 横断対応の原則（同一原因の散在は一括で）
-1画面の修正で見つけた不具合のうち、同じ原因がプラグイン全体に散在するものは、その場で**横断的に**一括対応する（1箇所だけ直して次画面で同じエラーに当たる、を繰り返さない）。手順: ①直したら同じパターンを `grep -rn` で全件洗い出す（例: `$this->Form->input(`、`'multiple' => 'checkbox'`、単数 `get('Sample.Sample...')`、`searches/`、`Time->format($x)` 第2引数なし 等）→ ②機械的に一意な変換は `perl -pi` で一括適用 → ③変更ファイルを全て `php -l` で検証 → ④非自明な箇所だけ個別対応。横断一括できる代表例は **C-0** にカタログ化（見つけ次第追記）。新しい横断パターンを見つけたら C-0 に追加してから一括実行する。
+1画面の修正で見つけた不具合のうち、同じ原因がプラグイン全体に散在するものは、その場で**横断的に**一括対応する（1箇所だけ直して次画面で同じエラーに当たる、を繰り返さない）。手順: ①直したら同じパターンを `grep -rn` で全件洗い出す（例: `$this->Form->input(`、`'multiple' => 'checkbox'`、単数 `get('Sample.Sample...')`、`searches/`、`Time->format($x)` 第2引数なし 等）→ ②機械的に一意な変換は `perl -pi` で一括適用 → ③変更ファイルを全て `php -l` で検証 → ④非自明な箇所だけ個別対応。横断一括できる代表例は **C-0** にまとめてある。このスキルに無いパターンを見つけたら、そのプロジェクトの台帳に記録し、利用者に報告してから一括実行する（スキル自体は書き換えない）。
 
 ## 具体的なコード変換ルール
 
@@ -59,7 +57,7 @@ license: MIT
 - `is('ssl')` → `is('https')`。`$this->search = 'id'` → `setSearch('id')`。`$this->help = 'id'` → `setHelp('id')`。
 - `$this->_checkSubmitToken()` は廃止 → 削除（CSRF 側で代替）。
 - 名前付きパラメーター（`/action/name:value`・`$this->passedArgs['key']`）廃止 → クエリパラメーター（`getQuery('key')`。URL生成もクエリ文字列へ）。
-- パスワード互換: 4系 `app/Config/install.php` の `Security.salt` を `.env` の `SECURITY_SALT` に設定。テーマ適用: 4系 `site_configs` の `theme` を5系 `sites.theme` へ（自動化困難なら手動）。
+- パスワード互換: 4系のソルトを5系の設定へ引き継ぐ。値は利用者が自分で書き写す（手順は `basercms4-to-5-upgrade`）。テーマ適用: 4系 `site_configs` の `theme` を5系 `sites.theme` へ（自動化困難なら手動）。
 
 ### 3. 日付・時刻
 - `FrozenTime` → `Cake\I18n\DateTime` が推奨。ICU パターンと PHP `date()` 形式の使い分け・null 安全の正本は basercms5-plugin-development §7「日付・数値・文字列」を参照。

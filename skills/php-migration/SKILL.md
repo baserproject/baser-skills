@@ -1,6 +1,6 @@
 ---
 name: php-migration
-description: baserCMS の PHP バージョンアップ（8.2/8.4/8.5 ～）対応の非推奨・破壊的変更パターン集と修正レシピ。「暗黙的nullableの非推奨警告」「Creation of dynamic property ... is deprecated」「fgetcsv の escape 警告」「ReflectionProperty::setValue の非推奨」「(integer)/(boolean) 等の非正規キャスト非推奨」「null を配列オフセットに使う非推奨」「curl_close/imagedestroy 等の自動解放関数非推奨」等、PHP本体起因のアップグレード警告/エラーの調査・修正時に参照する。新しい PHP バージョン対応時は本書にバージョン別追記する。CakePHP本体起因の問題は cakephp-migration スキルを参照。
+description: baserCMS の PHP バージョンアップ（8.2/8.4/8.5 ～）対応の非推奨・破壊的変更パターン集と修正レシピ。「暗黙的nullableの非推奨警告」「Creation of dynamic property ... is deprecated」「fgetcsv の escape 警告」「ReflectionProperty::setValue の非推奨」「(integer)/(boolean) 等の非正規キャスト非推奨」「null を配列オフセットに使う非推奨」「curl_close/imagedestroy 等の自動解放関数非推奨」等、PHP本体起因のアップグレード警告/エラーの調査・修正時に参照する。CakePHP本体起因の問題は cakephp-migration スキルを参照。
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 PHP のバージョンアップで遭遇した非推奨・破壊的変更と修正レシピ集。**バージョン別**に整理して育てる。CakePHP フレームワーク本体起因の問題は別スキル `cakephp-migration` を参照。
 
-> 収録: PHP 8.2 / 8.4 / 8.5。新バージョン対応時は新しい「## PHP X.Y」節を追記する。
+> 収録: PHP 8.2 / 8.4 / 8.5。
 > 注意: PHP 8.5 は 9.0 の直前バージョン。**9.0 で非推奨機能はすべて削除される**ため、8.5 で出る非推奨警告は早めに潰しておく。
 
 ## 大原則
@@ -192,7 +192,7 @@ $code = str_increment($code);
 ### 9. その他（該当時のみ）
 - **PDO ドライバ固有の定数/メソッド**が名前空間付きに移行（`PDO::MYSQL_ATTR_*` → `Pdo\Mysql::ATTR_*`、`PDO::sqliteCreateFunction()` → `Pdo\Sqlite::createFunction()` 等）。多くはフレームワーク内部だが、独自に DB ドライバ定数を使っていれば対応。PDO の `"uri:"` DSN スキームも非推奨。**※ 名前空間付き PDO クラスは 8.4+。8.1 維持中は `PDO::MYSQL_ATTR_*` のまま据え置く。**
 - `openssl_pkey_derive()` の `$key_length`、`finfo_buffer()` の `$context` 引数が非推奨（無視される）。
-- 非CLI SAPI での `register_argc_argv` INI が非推奨（`$_GET` / `$_SERVER['QUERY_STRING']` を使う）。
+- 非CLI SAPI での `register_argc_argv` INI が非推奨（代わりに `$_GET` などで URL のクエリを読む）。
 - static クロージャへの bind 等、一部のクロージャ binding が非推奨。
 - **`clone null` のエラーメッセージ変更（テスト影響）**: 8.4 まで `__clone method called on non-object`、8.5 は `clone(): Argument #1 ($object) must be of type object, null given`。null を `clone` する異常系を文字列一致で検証しているテストは期待値の更新が必要（baserCMS 実績: `UploaderCategoriesControllerTest` の Admin/Api 各 `test_copy`）。
 

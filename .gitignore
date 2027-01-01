@@ -8,12 +8,11 @@ apm.yml
 
 # APM deployed skills: exclude only this repo's own skills (circular re-install).
 # Other consumed skills under .agents/skills/ remain commit-able.
-/.agents/skills/basercms-plugin-migration/
 /.agents/skills/basercms-unittest/
 /.agents/skills/cakephp-migration/
 /.agents/skills/php-migration/
 /LOCAL_TODO.md
 
-# 開発用に取り込んだスキル（skills-lock.json で再取得）。プラグイン配布物に含めない
+# 開発用に取り込んだスキル。プラグイン配布物に含めない
 /.agents/
 /.claude/skills/

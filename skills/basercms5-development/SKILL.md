@@ -10,8 +10,6 @@ license: MIT
 
 5系スキルは3層構造になっており、本スキルは**共通ベース（環境・ディレクトリ構成・命名・ログ・コアハック禁止・サーバ制約）**を扱う。実装パターンは分野別スキルが正本: **プラグイン開発・改修 → `basercms5-plugin-development`**、**テーマ開発・改修 → `basercms5-theme-development`**、**4→5 移行作業 → `basercms4-to-5-upgrade`**（配下の分野別移行スキル含む）。
 
-> **推奨: 5系の開発に着手する前に一度 `basercms5-claude-workflow-setup`（環境セットアップ）を参照し、進め方の環境（設計=superpowers brainstorming／権限整理=permissions-audit／その上での Auto mode／spec・plan をコメントできるドキュメントでレビュー）を整える。提案ベースで、整っていればスキップ。**
-
 ---
 
 ## 使用技術
@@ -156,3 +154,19 @@ $this->log(print_r($array, true), PROJECT_PLUGIN_ACTION);
 - CakePHP4系準拠。Table / Entity の責務分離を意識。
 - バリデーションは Table クラスに定義。
 - データベース変更は Migration (phinx) を利用。
+
+---
+
+## PR 前の確認
+
+- 実装とユニットテスト（`basercms-unittest`）が終わったら、`basercms-security-check` で自分の変更を点検する。画面の動きが変わる変更は、`basercms-playwright-check` で操作を通す。
+- 点検を先にする。見つかった穴を直すと、画面の動きも変わることがあるため。
+- 省いたとき・動かせなかったときは、完了報告に省いたことと理由を書く。「確認済み」とまとめない。
+
+## ユーザーへ画面の確認を頼むとき
+
+- 確認してほしいページの URL を、ローカル環境のドメインまで含めて Markdown のリンクで示す。パスだけで済ませない。
+- 管理画面の URL は推測で渡さず、先に確かめる。
+  1. コンテナ内の `bin/cake routes` で、実際のルートを見る。
+  2. 未ログインの状態でアクセスし、ログイン画面への転送（302）になることを見る。404 ならルートが誤り、500 系ならアプリ側の例外。
+- 間違えやすい例: BcBlog の記事編集は `/edit/{postId}` ではなく `/edit/{blogContentId}/{postId}`。

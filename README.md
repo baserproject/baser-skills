@@ -56,6 +56,19 @@ Claude Code では、プラグインと他の方法を併用しないでくだ�
 
 ---
 
+## 使う前の準備
+
+次のツールは、使う作業のときだけ、利用者が内容を確かめて自分で導入してください。Claude は導入しません。
+
+| 作業 | ツール | 導入方法 |
+| --- | --- | --- |
+| baserCMS 4 → 5 のデータ移行 | [BcDbMigrator](https://github.com/baserproject/BcDbMigrator) 5.2.0 | ダウンロードして、5系の `plugins/BcDbMigrator` に置く |
+| baserCMS 4 → 5 のテーマ・プラグイン変換 | [BcAddonMigrator](https://github.com/baserproject/BcAddonMigrator) 5.2.0 | ダウンロードして、5系の `plugins/BcAddonMigrator` に置く |
+| プラグインのテスト環境の雛形作成 | [BcBake](https://github.com/baserproject/BcBake) 1.2.1 | 開発用の依存として Composer で導入する |
+| ブラウザでの動作確認 | [Playwright](https://playwright.dev/docs/intro) 1.66.1 | Git 管理外の作業フォルダに `@playwright/test` と Chromium を導入する（インストール済みの Chrome を使うなら Chromium は不要） |
+
+上の3つは、baserCMS の開発元である baserproject が公開しているツールです。
+
 ## 使い方の例
 
 Claude に次のように頼むと、対応するスキルが使われます。
@@ -98,9 +111,9 @@ gh skill publish --tag 1.0.0
 収録スキルの大半は手順とルールを記述した文書で、それ自体は何も実行しません。コマンドやコード例を含むスキルでは、Claude がユーザーの指示に沿って実行します。
 
 - **ローカルでの実行**: Docker コンテナ内で PHPUnit を実行します。
-- **移行ツールとライブラリの取得**: 4 → 5 の移行では、利用者の了解を得て、baserproject が配布する移行ツールを GitHub または Packagist から、プロジェクトが使う PHP ライブラリを Composer で取得します。
+- **移行ツールとライブラリの取得**: 4 → 5 の移行で使う baserproject の公式ツール（BcDbMigrator・BcAddonMigrator）と、テストの雛形を作る BcBake は、利用者が自分で取得して配置します。Claude は取得しません。baserCMS とプロジェクトが使う PHP ライブラリは、Composer で取得します。
 - **DB の接続情報とソルト**: 移行とインストールでは、利用者が自分で値を入力・転記します。外部へは送りません。
-- **ブラウザの操作**: `basercms-playwright-check` は、利用者の了解を得て npm から `@playwright/test` を、Playwright の配布元から Chromium をダウンロードし、ローカルまたはテスト環境の画面を操作します。テスト用アカウントの認証情報は、利用者が環境変数で渡したものだけを使います。
+- **ブラウザの操作**: `basercms-playwright-check` は、利用者が導入した `@playwright/test` と Chromium で、ローカルまたはテスト環境の画面を操作します。テスト用アカウントの認証情報は、利用者が環境変数で渡したものだけを使います。
 - **それ以外の送信はしません**: 上記以外の外部サービスへのデータ送信、上記以外の資格情報の読み取りや転送、Claude の権限設定の変更は行いません。フックや MCP サーバーも含みません。
 
 ---

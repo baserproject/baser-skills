@@ -179,7 +179,7 @@ baserCMS 5系（CakePHP 5ベース）で**プラグインを新規開発・改�
 
 - **管理画面の ajax / リンク URL をハードコードしない**。配置（サブディレクトリ・prefix 変更）で壊れるため、baser が用意するグローバル **`$.bcUtil.adminBaseUrl`**（`baseUrl + '/' + baserCorePrefix + '/' + adminPrefix + '/'`、末尾スラッシュ付き）に連結して書く: `$.bcUtil.adminBaseUrl + 'sample/sample_articles/edit/' + id`。
   - **Vue2 のテンプレート式からはグローバル `$` を参照できない**ので、computed `adminBaseUrl() { return $.bcUtil.adminBaseUrl; }` を公開し `:href="adminBaseUrl + 'sample/...'"` と書く。
-- **Vue バンドルはソース（`webroot/js/src`）を直して webpack で再ビルドする**（コンパイル済み `.bundle.js`/`.bundle.css` を手で編集しない）。`webpack.config.js` があれば `cd plugins/Sample && npm install && npx webpack`。出力は `webroot/js/[name].bundle.js`、CSS は `../css/[name].bundle.css`。再ビルド後に bundle へ反映されたか grep し、ブラウザは Cmd+Shift+R で確認する。
+- **Vue バンドルはソース（`webroot/js/src`）を直して webpack で再ビルドする**（コンパイル済み `.bundle.js`/`.bundle.css` を手で編集しない）。`webpack.config.js` があれば `cd plugins/Sample && npm ci && ./node_modules/.bin/webpack`。出力は `webroot/js/[name].bundle.js`、CSS は `../css/[name].bundle.css`。再ビルド後に bundle へ反映されたか grep し、ブラウザは Cmd+Shift+R で確認する。
 - **ajax アクションは Response を返す**: `return $this->getResponse()->withType('application/json')->withStringBody(json_encode($rows ?: []));`。文字列を return しても出力されない。Vue が参照するフィールドはフラット配列に整形して返す。
 - **Vue が動的生成するフォーム行（明細等）は FormProtection に弾かれる**（`Unexpected field '...' in POST data`）。描画時に DOM に無いフィールドは送信トークンに含まれないため、動的フィールドを POST するアクションは `beforeFilter()` で `$this->FormProtection->setConfig('unlockedActions', ['add', 'edit', ...])` に登録する（CSRF は別ミドルウェアなので維持される）。Vue 側の `:name` は `'Model[' + i + '][field]'` 形式で書く（コントローラの `getData('Model')` で受かる形）。
 - prop に複数型が来るなら `type: [String, Number]` のように許容する。ajax レスポンスが JSON でなく文字列になると `v-for` が文字単位で反復する（`Expected Array, got String` が1文字ずつ大量に出たらサーバ側エラーを疑う）。

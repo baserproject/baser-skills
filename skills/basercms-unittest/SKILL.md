@@ -1,6 +1,6 @@
 ---
 name: basercms-unittest
-description: baserCMS（CakePHP5 / PHPUnit）のユニットテストをローカル Docker 環境で実行・調査する手順。「ユニットテストを実行して」「全テストを走らせて」「このテストだけ流して」「テスト失敗を調べて」「プラグイン単体でテストを動かしたい」「プラグインにテスト環境を導入したい」等のときに参照する。コンテナ名・実行コマンド・権限自動承認のためのコマンド整形・失敗の集計と切り分け方に加え、プラグイン単体（スタンドアロン）でユニットテストを実行する仕組みの導入手順（composer.json / phpunit.xml.dist / tests/bootstrap.php / TestApp 一式、phinx 0.16.10 ピンの罠）を収録。
+description: baserCMS（CakePHP5 / PHPUnit）のユニットテストをローカル Docker 環境で実行・調査する手順。「ユニットテストを実行して」「全テストを走らせて」「このテストだけ流して」「テスト失敗を調べて」「プラグイン単体でテストを動かしたい」「プラグインにテスト環境を導入したい」等のときに参照する。コンテナ名・実行コマンド・失敗の集計と切り分け方に加え、プラグイン単体（スタンドアロン）でユニットテストを実行する仕組みの導入手順（composer.json / phpunit.xml.dist / tests/bootstrap.php / TestApp 一式、phinx 0.16.10 ピンの罠）を収録。
 license: MIT
 ---
 
@@ -13,18 +13,16 @@ baserCMS のユニットテストは Docker コンテナ上で実行する。実
 - 実行は `docker compose`（`<プロジェクトのdocker-compose.yml配置パス>`）。
 - **★[最重要] PHPコンテナ名は実行環境によって異なる場合がある。決め打ちせず、実行前に必ず確認する。** baserCMS 配置先は **`/var/www/html`**（これは共通）。確認手順は次の順:
   1. `.github/instructions/local.instructions.md` があればその記載に従う（ローカル環境。例: `basercms`）。
-  2. 無ければ、クラウドセッション（Claude Code on the web）の可能性がある。環境変数 `CLAUDE_CODE_REMOTE_SESSION_ID` があればクラウドで、PHPコンテナは **`bc-php`** / DBコンテナは **`bc-db`**（`.github/instructions/cloud.instructions.md` 参照）。この場合は先に `docker/bin/cloud-status.sh` で起動完了を待つ。
+  2. 無ければ、`.github/instructions/cloud.instructions.md` があるかを見る。クラウドの開発環境では、PHPコンテナは **`bc-php`** / DBコンテナは **`bc-db`**。この場合は先に `docker/bin/cloud-status.sh` で起動完了を待つ。
   3. いずれの場合も最後に `docker ps` で実際の稼働コンテナ名を突き合わせる（後述「事前確認: コンテナの稼働」／末尾の「コンテナ名は決め打ちしない」も参照）。
 - 以降のコマンド例では PHP コンテナ名を `basercms` と書いているが、**上記で特定した実際のコンテナ名に読み替えること**。
 - テスト設定: `phpunit.xml.dist`。`<testsuites>` にプラグインごとの testsuite が定義（BaserCore / BcBlog / BcCustomContent / BcMail / BcThemeFile …）。
 - DB はローカル環境依存（過去に `bc-db` ホスト無しの失敗があったが、現在は `<db-host>` コンテナを利用。この種の接続失敗は環境要因でスルー可）。
 - **実行前に必ずコンテナの稼働を確認する**。PHP コンテナ・DB コンテナが停止（`Exited`）していると `docker exec` が失敗する。`docker ps` で確認し、落ちていれば `docker start <container> <db-container>`、DB は mysqld が接続を受け付けるまで待つ（詳細は後述「事前確認: コンテナの稼働」）。
 
-## コマンド整形（重要：権限の自動承認）
+## ログの置き場所
 
-- 複合コマンドの**外側**にパイプ `|` やリダイレクト `>` を置くと権限の自動承認が効かず確認プロンプトになる。
-- **`docker exec basercms sh -c '...'` の単一引用符内**にリダイレクト・`tail` 等をすべて収めると、単一の `docker exec` コマンド扱いになり自動承認される。
-- 安全な読み取り専用コマンド（`grep`/`find`/`ls`/`cat`/`sed -n`/`head`/`tail`）は単体で使う。
+- 全テストの出力は大きいので、コンテナ内の `/tmp` に保存し、必要な部分だけを読む。
 
 ## 実行コマンド
 
@@ -79,7 +77,7 @@ docker exec basercms sh -c 'cd /var/www/html && php -l plugins/baser-core/src/Co
 `composer.json` / `phpunit.xml.dist` は本書の記述から手で起こせるが、**`tests/bootstrap.php` と `tests/TestApp/` 一式（app.php / app_local.php / bootstrap.php / paths.php / plugins.php / routes.php / src/Application.php / src/Controller/AppController.php）は中身が定型で量が多く、ゼロから書き起こすものではない**。これらは **baserCMS 公式の `baserproject/bc-bake` プラグインのプラグイン雛形生成コマンドに含まれている**。
 
 - リポジトリ: https://github.com/baserproject/BcBake
-- 手順（**人手の準備が必要**）: `composer require --dev baserproject/bc-bake` で導入 → **管理画面にログインして有効化**（または `plugins` テーブルに `name='BcBake', status=1` を直接投入。bc-bake は独自テーブル・install migration を持たない開発ツールなので直書きでも実用上足りる）→ 雛形生成コマンドを実行:
+- 手順: 導入は**利用者に依頼する**（プラグインの README「使う前の準備」）。導入済みであることを確かめる → **管理画面にログインして有効化**（または `plugins` テーブルに `name='BcBake', status=1` を直接投入。bc-bake は独自テーブル・install migration を持たない開発ツールなので直書きでも実用上足りる）→ 雛形生成コマンドを実行:
   ```
   bin/cake bake bc_plugin {PluginName}
   ```
@@ -161,7 +159,7 @@ docker start <container> <db-container>
 ```
 DB コンテナは起動直後は mysqld がまだ接続を受け付けないことがあるので、**疎通するまで待つ**:
 ```
-for i in $(seq 1 30); do docker exec <db-container> sh -c 'mysqladmin ping -h127.0.0.1 -u<user> -p<pass> 2>/dev/null | grep -q alive' && break; sleep 2; done
+for i in $(seq 1 30); do docker exec <db-container> mysqladmin ping -h127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done
 ```
 （接続情報はプラグインの `tests/TestApp/config/install.php` の `Datasources.test`、本番は `v5/config/install.php` を参照。<container> では DB ホスト `<db-host>` / DB `test_<project>_v5` / user `<dbuser>`。）
 

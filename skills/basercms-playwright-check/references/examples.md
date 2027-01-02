@@ -10,13 +10,7 @@
 
 ## 準備と実行
 
-初回だけ、利用者の了解を得て導入する。
-
-```bash
-npm init -y
-npm install --save-dev --save-exact @playwright/test@1.66.1   # 版は固定する
-npx playwright install chromium   # インストール済みの Chrome を使うなら不要
-```
+Playwright は、利用者が先に導入しておく（手順はプラグインの README「使う前の準備」）。作業フォルダに `node_modules/.bin/playwright` があることを確かめ、無ければ利用者に頼む。
 
 認証情報は、利用者が自分のターミナルで設定して実行する。
 
@@ -24,7 +18,7 @@ npx playwright install chromium   # インストール済みの Chrome を使う
 export BASE_URL='https://localhost'
 export ADMIN_EMAIL='テスト用アカウントのメールアドレス'
 read -s ADMIN_PASSWORD && export ADMIN_PASSWORD   # 入力は画面に出ない
-npx playwright test
+./node_modules/.bin/playwright test
 ```
 
 インストール済みの Chrome を使うときは `PW_CHANNEL=chrome`、画面を見ながら動かすときは `--headed` を付ける。
